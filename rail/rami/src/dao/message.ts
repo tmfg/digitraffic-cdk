@@ -67,6 +67,15 @@ const INSERT_RAMI_MESSAGE_AUDIO =
 const SET_DELETED = "UPDATE rami_message SET deleted = NOW() WHERE id = ?";
 
 const FIND_ACTIVE = `
+WITH latest_versions AS (
+    SELECT
+        rmx.id,
+        MAX(rmx.version) as version
+    FROM
+        rami_message rmx
+    GROUP BY
+        rmx.id
+)
 SELECT
     rm.id,
     rm.version,
@@ -80,26 +89,16 @@ SELECT
     JSON_OBJECT('text_fi', rmv.text_fi, 'text_sv', rmv.text_sv, 'text_en', rmv.text_en, 'delivery_rules', JSON_OBJECT('start_date', DATE_FORMAT(rmv.start_date_time, '%Y-%m-%dT%TZ'), 'end_date', DATE_FORMAT(rmv.end_date_time, '%Y-%m-%dT%TZ'), 'start_time', DATE_FORMAT(rmv.start_time, '%k:%i'), 'end_time', DATE_FORMAT(rmv.end_time, '%k:%i'), 'delivery_type', rmv.delivery_type, 'days', NULLIF(REVERSE(EXPORT_SET(rmv.days_of_week, '1', '0', '', 7)), '0000000'))) as video
 FROM
     rami_message rm
-    JOIN (
-        SELECT
-            rmx.id,
-            MAX(rmx.version) as version
-        FROM
-            rami_message rmx
-        GROUP BY
-            rmx.id
-    ) latest ON rm.id = latest.id
-    AND rm.version = latest.version
+    JOIN latest_versions lv ON rm.id = lv.id AND rm.version = lv.version
     JOIN rami_message_station rms ON rm.id = rms.rami_message_id
-    AND rm.version = rms.rami_message_version
+        AND rm.version = rms.rami_message_version
     JOIN rami_message_audio rma ON rm.id = rma.rami_message_id
-    AND rm.version = rma.rami_message_version
+        AND rm.version = rma.rami_message_version
     JOIN rami_message_video rmv ON rm.id = rmv.rami_message_id
-    AND rm.version = rmv.rami_message_version
+        AND rm.version = rmv.rami_message_version
 WHERE
     rm.deleted IS NULL
-    AND
-    rm.start_validity <= NOW()
+    AND rm.start_validity <= NOW()
     AND rm.end_validity > NOW()
     AND (
         :trainNumber IS NULL
@@ -113,22 +112,13 @@ WHERE
     AND (
         :station IS NULL
         OR rm.id IN (
-            SELECT
+            SELECT DISTINCT
                 rmx.id
             FROM
                 rami_message rmx
-                JOIN (
-                    SELECT
-                        rmx.id,
-                        MAX(rmx.version) as version
-                    from
-                        rami_message rmx
-                    group by
-                        rmx.id
-                ) latest ON rmx.id = latest.id
-                AND rmx.version = latest.version
+                JOIN latest_versions lv ON rmx.id = lv.id AND rmx.version = lv.version
                 JOIN rami_message_station rmsx ON rmx.id = rmsx.rami_message_id
-                AND rmx.version = rmsx.rami_message_version
+                    AND rmx.version = rmsx.rami_message_version
             WHERE
                 rmsx.station_short_code = :station
         )
@@ -166,6 +156,15 @@ GROUP BY
 `;
 
 const FIND_UPDATED_AFTER = `
+WITH latest_versions AS (
+    SELECT
+        rmx.id,
+        MAX(rmx.version) as version
+    FROM
+        rami_message rmx
+    GROUP BY
+        rmx.id
+)
 SELECT
     rm.id,
     rm.version,
@@ -179,26 +178,16 @@ SELECT
     JSON_OBJECT('text_fi', rmv.text_fi, 'text_sv', rmv.text_sv, 'text_en', rmv.text_en, 'delivery_rules', JSON_OBJECT('start_date', DATE_FORMAT(rmv.start_date_time, '%Y-%m-%dT%TZ'), 'end_date', DATE_FORMAT(rmv.end_date_time, '%Y-%m-%dT%TZ'), 'start_time', DATE_FORMAT(rmv.start_time, '%k:%i'), 'end_time', DATE_FORMAT(rmv.end_time, '%k:%i'), 'delivery_type', rmv.delivery_type, 'days', NULLIF(REVERSE(EXPORT_SET(rmv.days_of_week, '1', '0', '', 7)), '0000000'))) as video
 FROM
     rami_message rm
-    JOIN (
-        SELECT
-            rmx.id,
-            MAX(rmx.version) as version
-        FROM
-            rami_message rmx
-        GROUP BY
-            rmx.id
-    ) latest ON rm.id = latest.id
-    AND rm.version = latest.version
+    JOIN latest_versions lv ON rm.id = lv.id AND rm.version = lv.version
     JOIN rami_message_station rms ON rm.id = rms.rami_message_id
-    AND rm.version = rms.rami_message_version
+        AND rm.version = rms.rami_message_version
     JOIN rami_message_audio rma ON rm.id = rma.rami_message_id
-    AND rm.version = rma.rami_message_version
+        AND rm.version = rma.rami_message_version
     JOIN rami_message_video rmv ON rm.id = rmv.rami_message_id
-    AND rm.version = rmv.rami_message_version
+        AND rm.version = rmv.rami_message_version
 WHERE
-    rm.deleted IS NULL 
-    AND  
-    rm.created_source >= :updatedAfter
+    rm.deleted IS NULL
+    AND rm.created_source >= :updatedAfter
     AND IF(:onlyActive IS TRUE, rm.start_validity <= NOW() AND rm.end_validity > NOW(), TRUE)
     AND IF(:onlyGeneral IS TRUE, rm.message_type = 'SCHEDULED_MESSAGE', TRUE)
     AND (
@@ -212,22 +201,13 @@ WHERE
     AND (
         :station IS NULL
         OR rm.id IN (
-            SELECT
+            SELECT DISTINCT
                 rmx.id
             FROM
                 rami_message rmx
-                JOIN (
-                    SELECT
-                        rmx.id,
-                        MAX(rmx.version) as version
-                    from
-                        rami_message rmx
-                    group by
-                        rmx.id
-                ) latest ON rmx.id = latest.id
-                AND rmx.version = latest.version
+                JOIN latest_versions lv ON rmx.id = lv.id AND rmx.version = lv.version
                 JOIN rami_message_station rmsx ON rmx.id = rmsx.rami_message_id
-                AND rmx.version = rmsx.rami_message_version
+                    AND rmx.version = rmsx.rami_message_version
             WHERE
                 rmsx.station_short_code = :station
         )

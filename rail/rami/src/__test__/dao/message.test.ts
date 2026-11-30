@@ -63,6 +63,35 @@ describe(
       expect(result[0]?.stations?.includes(stations[0])).toEqual(true);
       expect(result[0]?.stations?.includes(stations[1])).toEqual(true);
     });
+    test("findActiveMessages - find by station (null returns all)", async () => {
+      const stations = ["HKI", "LPR"] as const;
+      const message1 = createDtRosmMessage({
+        id: "abc",
+        stations: [...stations],
+      });
+      const message2 = createDtRosmMessage({
+        id: "def",
+        stations: ["PSL", "LH"],
+      });
+      const message3 = createDtRosmMessage({
+        id: "ghi",
+        stations: ["TKU"],
+      });
+      await insertMessage(message1);
+      await insertMessage(message2);
+      await insertMessage(message3);
+
+      const result = await findActiveMessages(null, null, null);
+      expect(result.length).toEqual(3);
+      expect(result.map((m) => m.id).sort()).toEqual(["abc", "def", "ghi"]);
+      // Verify no duplicates
+      const ids = result.map((m) => m.id);
+      expect(new Set(ids).size).toEqual(ids.length);
+      // Verify stations are correct (not duplicated due to buggy CTE)
+      expect(result[0]?.stations?.split(",").length).toEqual(2); // HKI, LPR
+      expect(result[1]?.stations?.split(",").length).toEqual(2); // PSL, LH
+      expect(result[2]?.stations?.split(",").length).toEqual(1); // TKU
+    });
     test("findActiveMessages - find by train number", async () => {
       const trainNumber = 666;
       const message = createDtRosmMessage({
@@ -225,6 +254,40 @@ describe(
 
       expect(result.length).toEqual(1);
       expect(result[0]?.id).toEqual(inactiveMessageAfterDate.id);
+    });
+    test("findMessagesUpdatedAfter - station filter (null returns all)", async () => {
+      const date = subDays(new Date(), 2);
+      const stations = ["HKI", "LPR"] as const;
+      const message1 = createDtRosmMessage({
+        id: "abc",
+        created: addDays(date, 1),
+        stations: [...stations],
+      });
+      const message2 = createDtRosmMessage({
+        id: "def",
+        created: addDays(date, 1),
+        stations: ["PSL", "LH"],
+      });
+      const message3 = createDtRosmMessage({
+        id: "ghi",
+        created: addDays(date, 1),
+        stations: ["TKU"],
+      });
+
+      await insertMessage(message1);
+      await insertMessage(message2);
+      await insertMessage(message3);
+
+      const result = await findMessagesUpdatedAfter(date);
+      expect(result.length).toEqual(3);
+      expect(result.map((m) => m.id).sort()).toEqual(["abc", "def", "ghi"]);
+      // Verify no duplicates
+      const ids = result.map((m) => m.id);
+      expect(new Set(ids).size).toEqual(ids.length);
+      // Verify stations are correct (not duplicated due to buggy CTE)
+      expect(result[0]?.stations?.split(",").length).toEqual(2); // HKI, LPR
+      expect(result[1]?.stations?.split(",").length).toEqual(2); // PSL, LH
+      expect(result[2]?.stations?.split(",").length).toEqual(1); // TKU
     });
     test("setMessageDeleted - not found in active messages anymore", async () => {
       const message = createDtRosmMessage({});
