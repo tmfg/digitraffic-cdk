@@ -43,7 +43,6 @@ on:
           - "marine/marinecam"
           - "marine/port-call"
           - "marine/portactivity"
-          - "marine/sea-state-estimate"
           - "marine/shiplight"
           - "marine/voyage-plan-gateway"
           - "marine/winter-navigation"

@@ -106,12 +106,6 @@
       "tags": ["cdk", "marine"]
     },
     {
-      "packageName": "sea-state-estimate",
-      "projectFolder": "marine/sea-state-estimate",
-      "decoupledLocalDependencies": ["@digitraffic/common"],
-      "tags": ["cdk", "marine"]
-    },
-    {
       "packageName": "winter-navigation",
       "projectFolder": "marine/winter-navigation",
       "decoupledLocalDependencies": ["@digitraffic/common"],

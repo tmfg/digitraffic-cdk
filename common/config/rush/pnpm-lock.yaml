@@ -634,76 +634,6 @@ importers:
         specifier: 4.1.12
         version: 4.1.12(@types/node@24.12.2)(@vitest/coverage-v8@4.1.12)(terser@5.51.2)
 
-  ../../marine/sea-state-estimate:
-    dependencies:
-      '@digitraffic/common':
-        specifier: 2026.11.13-1
-        version: 2026.11.13-1(@aws-sdk/client-api-gateway@3.1163.0)(@aws-sdk/client-s3@3.1163.0)(@aws-sdk/client-secrets-manager@3.1163.0)(@aws-sdk/client-sns@3.1163.0)(@aws-sdk/lib-storage@3.1163.0(@aws-sdk/client-s3@3.1163.0))(@date-fns/tz@1.5.0)(@smithy/fetch-http-handler@5.8.1)(@smithy/node-http-handler@4.14.2)(aws-cdk-lib@2.275.0(constructs@10.8.1))(constructs@10.8.1)(date-fns@4.4.0)(es-toolkit@1.53.2)(geojson-validation@1.0.2)(ky@2.2.0)(pg-native@3.9.1)(pg-promise@12.7.1(pg-native@3.9.1)(pg-query-stream@4.17.0(pg@8.23.0(pg-native@3.9.1))))(undici@8.12.4)(zod@4.6.7)
-      aws-cdk-lib:
-        specifier: 2.275.0
-        version: 2.275.0(constructs@10.8.1)
-      constructs:
-        specifier: 10.8.1
-        version: 10.8.1
-      pg-native:
-        specifier: 3.9.1
-        version: 3.9.1
-      pg-promise:
-        specifier: 12.7.1
-        version: 12.7.1(pg-native@3.9.1)(pg-query-stream@4.17.0(pg@8.23.0(pg-native@3.9.1)))
-    devDependencies:
-      '@digitraffic-cdk/cdk-rig':
-        specifier: workspace:*
-        version: link:../../tools/rig
-      '@digitraffic-cdk/esbuild':
-        specifier: workspace:*
-        version: link:../../tools/esbuild
-      '@digitraffic-cdk/testing':
-        specifier: workspace:*
-        version: link:../../tools/testing
-      '@digitraffic-cdk/toolchain':
-        specifier: workspace:*
-        version: link:../../tools/toolchain
-      '@rushstack/heft':
-        specifier: 1.3.5
-        version: 1.3.5(@types/node@24.12.2)
-      '@types/aws-lambda':
-        specifier: 8.10.164
-        version: 8.10.164
-      '@types/node':
-        specifier: 24.12.2
-        version: 24.12.2
-      '@types/sinon':
-        specifier: 22.0.2
-        version: 22.0.2
-      '@types/xml2js':
-        specifier: 0.4.14
-        version: 0.4.14
-      '@vitest/coverage-v8':
-        specifier: 4.1.12
-        version: 4.1.12(vitest@4.1.12)
-      aws-cdk:
-        specifier: 2.1148.0
-        version: 2.1148.0
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
-      json-schema-to-typescript:
-        specifier: 15.0.4
-        version: 15.0.4
-      parallelshell:
-        specifier: 3.2.1
-        version: 3.2.1
-      sinon:
-        specifier: 22.1.0
-        version: 22.1.0
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: 4.1.12
-        version: 4.1.12(@types/node@24.12.2)(@vitest/coverage-v8@4.1.12)(terser@5.51.2)
-
   ../../marine/shiplight:
     dependencies:
       '@digitraffic/common':
@@ -2595,10 +2525,6 @@ importers:
 
 packages:
 
-  '@apidevtools/json-schema-ref-parser@11.9.3':
-    resolution: {integrity: sha512-60vepv88RwcJtSHrD6MjIL6Ta3SOYbgfnkHb+ppAVK+o9mXprRtulx7VlRl3lN3bbvysAfCS7WMVfhUYemB0IQ==}
-    engines: {node: '>= 16'}
-
   '@aws-cdk/asset-awscli-v1@2.2.292':
     resolution: {integrity: sha512-d4aMFsAFj19FtxVyw8IzlUKv5Zu4sIvgnEjI2IU6IWBJgVbJ4aFnadANqYa+6MwB1CQbGOg0jh8WE77M+Nb/9A==}
 
@@ -3409,9 +3335,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
-
-  '@jsdevtools/ono@7.1.3':
-    resolution: {integrity: sha512-4JQNk+3mVzK3xh2rqd6RB4J46qUR19azEHBneZyTZM+c456qOrbbM/5xcR8huNCCcbVt7+UmizG6GuUvPvKUYg==}
 
   '@jsep-plugin/assignment@1.4.0':
     resolution: {integrity: sha512-nw2Px23Eirx0PFTVoPrb3FEq9Wkmg6vxcDtt38MtBCf1G0tjLCB9cK+3seOXyiw+6+aalgYhvJabQbWwMVKlEQ==}
@@ -4260,17 +4183,11 @@ packages:
   '@types/jest@30.0.0':
     resolution: {integrity: sha512-XTYugzhuwqWjws0CVz8QpM36+T+Dz5mTEBKhNs/esGLnCIlGdRy+Dq78NRjd7ls7r8BC8ZRMOrKlkO1hU0JOwA==}
 
-  '@types/json-schema@7.0.15':
-    resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
-
   '@types/jsonfile@6.1.4':
     resolution: {integrity: sha512-D5qGUYwjvnNNextdU59/+fI+spnwtTFmyQP0h+PfIOSkNfpU6AOICUOkm4i0OnSk+NyjdPJrxCDro0sJsWlRpQ==}
 
   '@types/kdbush@3.0.5':
     resolution: {integrity: sha512-tdJz7jaWFu4nR+8b2B+CdPZ6811ighYylWsu2hpsivapzW058yP0KdfZuNY89IiRe5jbKvBGXN3LQdN2KPXVdQ==}
-
-  '@types/lodash@4.17.27':
-    resolution: {integrity: sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==}
 
   '@types/madge@5.0.3':
     resolution: {integrity: sha512-NlQJd0qRAoyu+pawTDhLxkW940QT2dqASfwd2g/xEZu2F4Xjwa7TVRSPdbmZwUF1ygvAh0/nepeN7JjwEuOXCA==}
@@ -5669,11 +5586,6 @@ packages:
   json-parse-even-better-errors@2.3.1:
     resolution: {integrity: sha512-xyFwyhro/JEof6Ghe2iz2NcXoj2sloNsWr/XsERDK/oiPCfaNhl5ONfp+jQdAZRQQ0IJWNzH9zIZF7li91kh2w==}
 
-  json-schema-to-typescript@15.0.4:
-    resolution: {integrity: sha512-Su9oK8DR4xCmDsLlyvadkXzX6+GGXJpbhwoLtOGArAG61dvbW4YQmSEno2y66ahpIdmLMg6YUf/QHLgiwvkrHQ==}
-    engines: {node: '>=16.0.0'}
-    hasBin: true
-
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
 
@@ -5781,9 +5693,6 @@ packages:
   locate-path@5.0.0:
     resolution: {integrity: sha512-t7hw9pI+WvuwNJXwk5zVHpyhIqzg2qTlklJOf0mVxGSbe3Fp2VieZcduNYjaLDoy6p9uGpQEGWG87WpMKlNq8g==}
     engines: {node: '>=8'}
-
-  lodash@4.18.1:
-    resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
   log-symbols@4.1.0:
     resolution: {integrity: sha512-8XPvpAA8uyhfteu8pIvQxpJZ7SYYdpUivZpGy6sFsBuKRY/7rQGavedeB8aK+Zkyq6upMFVL/9AW6vOYzfRyLg==}
@@ -6201,11 +6110,6 @@ packages:
   precinct@12.3.2:
     resolution: {integrity: sha512-JbJevI1K80z8e/WIyDt/4vUN/4qcfBSKKqOjJA4mosPPPb7zODKRJQV7YN7apVWN3k58nZYm/vEsLgEGYmnxwg==}
     engines: {node: '>=18'}
-    hasBin: true
-
-  prettier@3.9.10:
-    resolution: {integrity: sha512-skGHTH1Yb9QvaTC4hWnRTzEYtCpApF0UMBPz+t/0ZPzP8ihefo/btKd+QA7pUE0fEwA1SbS/NmhyEcstdXOIdA==}
-    engines: {node: '>=14'}
     hasBin: true
 
   pretty-format@30.3.0:
@@ -6979,12 +6883,6 @@ packages:
     hasBin: true
 
 snapshots:
-
-  '@apidevtools/json-schema-ref-parser@11.9.3':
-    dependencies:
-      '@jsdevtools/ono': 7.1.3
-      '@types/json-schema': 7.0.15
-      js-yaml: 4.3.2
 
   '@aws-cdk/asset-awscli-v1@2.2.292': {}
 
@@ -7965,8 +7863,6 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
-
-  '@jsdevtools/ono@7.1.3': {}
 
   '@jsep-plugin/assignment@1.4.0(jsep@1.6.0)':
     dependencies:
@@ -9649,15 +9545,11 @@ snapshots:
       expect: 30.5.2
       pretty-format: 30.5.1
 
-  '@types/json-schema@7.0.15': {}
-
   '@types/jsonfile@6.1.4':
     dependencies:
       '@types/node': 24.19.2
 
   '@types/kdbush@3.0.5': {}
-
-  '@types/lodash@4.17.27': {}
 
   '@types/madge@5.0.3':
     dependencies:
@@ -11259,18 +11151,6 @@ snapshots:
 
   json-parse-even-better-errors@2.3.1: {}
 
-  json-schema-to-typescript@15.0.4:
-    dependencies:
-      '@apidevtools/json-schema-ref-parser': 11.9.3
-      '@types/json-schema': 7.0.15
-      '@types/lodash': 4.17.27
-      is-glob: 4.0.3
-      js-yaml: 4.3.2
-      lodash: 4.18.1
-      minimist: 1.2.8
-      prettier: 3.9.10
-      tinyglobby: 0.2.17
-
   json-schema-traverse@1.0.0: {}
 
   json-stringify-safe@5.0.1: {}
@@ -11358,8 +11238,6 @@ snapshots:
   locate-path@5.0.0:
     dependencies:
       p-locate: 4.1.0
-
-  lodash@4.18.1: {}
 
   log-symbols@4.1.0:
     dependencies:
@@ -11798,8 +11676,6 @@ snapshots:
       typescript: 5.9.3
     transitivePeerDependencies:
       - supports-color
-
-  prettier@3.9.10: {}
 
   pretty-format@30.3.0:
     dependencies:
