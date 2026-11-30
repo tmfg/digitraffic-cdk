@@ -1,4 +1,6 @@
 import * as util from "node:util";
+import { createKyHooks } from "@digitraffic/common/dist/aws/runtime/logging/http-interceptors";
+import ky from "ky";
 import { logger } from "@digitraffic/common/dist/aws/runtime/logging/dt-logger-default";
 import { createLoggingInterceptor } from "@digitraffic/common/dist/aws/runtime/logging/http-interceptors";
 import { decodeBase64ToAscii } from "@digitraffic/common/dist/utils/base64";
@@ -13,7 +15,6 @@ export enum SchedulesDirection {
 
 export class SchedulesApi {
   private readonly _url: string;
-
   private readonly _agent: Agent;
 
   constructor(url: string, certificateBase64: string) {

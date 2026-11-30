@@ -84,6 +84,7 @@ export class OAuthTokenApi {
         },
         hooks: createKyHooks(httpLogger),
         body: new URLSearchParams(postData).toString(),
+        retry: 3,
       })
       .then(async (response) => {
         this.oAuthResponse = OAuthTokenResponse.createFromAuthResponse(
