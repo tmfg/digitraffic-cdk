@@ -19,7 +19,7 @@ export class AreaLightsService {
 
     logger.info({
       method: "ArealightsService.updateLightsForArea",
-      customDuration: areaTraffic.durationInMinutes,
+      customBrightenDuration: areaTraffic.durationInMinutes * 60,
       customVisibility: areaTraffic.visibilityInMeters?.toString(),
       customMmsi: areaTraffic.ship.mmsi,
     });

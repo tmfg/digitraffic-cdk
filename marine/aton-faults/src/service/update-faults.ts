@@ -42,7 +42,7 @@ function validate(fault: FaultFeature): boolean {
     logger.info({
       method: "UpdateFaultsService.validate",
       message: "Aiheeton id",
-      customCode: fault.properties.ID,
+      customFaultId: fault.properties.ID,
     });
   }
 

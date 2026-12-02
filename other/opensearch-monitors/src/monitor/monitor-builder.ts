@@ -44,7 +44,7 @@ import {
  * ```ts
  * builder.not(
  *   and(
- *     matchPhrase("error", "Known upstream outage"),
+ *     matchPhrase("exception.message", "Known upstream outage"),
  *     before("2026-10-01T00:00:00Z"),
  *   ),
  * );
@@ -57,7 +57,7 @@ import {
  * ```ts
  * builder.not(
  *   and(
- *     matchPhrase("error", "Known upstream nightly closure"),
+ *     matchPhrase("exception.message", "Known upstream nightly closure"),
  *     duringDailyWindow(19, 0, 6, 30),
  *   ),
  * );

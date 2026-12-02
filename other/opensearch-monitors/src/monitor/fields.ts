@@ -1,6 +1,5 @@
 export type DefaultField = "@log_group" | "@log_stream" | "env" | "accountName";
 
-// prettier-ignore
 export type DefaultJavaField =
   | "@timestamp"
   | "app"
@@ -17,9 +16,9 @@ export type DefaultLambdaField =
   | "method"
   | "runtime"
   | "record.status"
-  | "error";
+  | "error"
+  | "exception.message";
 
-// prettier-ignore
 export type AppField =
   | "message"
   | "loggerType"
@@ -30,13 +29,10 @@ export type AppField =
   | "prefix"
   | "count";
 
-// prettier-ignore
 export type NginxField = "@timestamp";
 
-// prettier-ignore
 export type TimingField = "tookMs" | "name";
 
-// prettier-ignore
 export type CloudfrontField =
   | "@timestamp"
   | "env"
@@ -56,10 +52,8 @@ export type CloudfrontField =
 
 export type HttpUserAgentField = "@fields.http_user_agent";
 
-// prettier-ignore
 export type AlertField = "alert.id" | "alert.correlation_id.keyword";
 
-// prettier-ignore
 export type DefaultPythonField = "filename.keyword" | "funcName.keyword";
 
 export type GtfsField = "gtfsFileName" | "entityCount";

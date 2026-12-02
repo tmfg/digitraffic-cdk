@@ -637,8 +637,8 @@ importers:
   ../../marine/shiplight:
     dependencies:
       '@digitraffic/common':
-        specifier: 2026.11.13-1
-        version: 2026.11.13-1(@aws-sdk/client-api-gateway@3.1163.0)(@aws-sdk/client-s3@3.1163.0)(@aws-sdk/client-secrets-manager@3.1163.0)(@aws-sdk/client-sns@3.1163.0)(@aws-sdk/lib-storage@3.1163.0(@aws-sdk/client-s3@3.1163.0))(@date-fns/tz@1.5.0)(@smithy/fetch-http-handler@5.8.1)(@smithy/node-http-handler@4.14.2)(aws-cdk-lib@2.275.0(constructs@10.8.1))(constructs@10.8.1)(date-fns@4.4.0)(es-toolkit@1.53.2)(geojson-validation@1.0.2)(ky@2.2.0)(pg-native@3.9.1)(pg-promise@12.7.1(pg-native@3.9.1)(pg-query-stream@4.17.0(pg@8.23.0(pg-native@3.9.1))))(undici@8.12.4)(zod@4.6.7)
+        specifier: 2026.11.25-1
+        version: 2026.11.25-1(@aws-sdk/client-api-gateway@3.1163.0)(@aws-sdk/client-s3@3.1163.0)(@aws-sdk/client-secrets-manager@3.1163.0)(@aws-sdk/client-sns@3.1163.0)(@aws-sdk/lib-storage@3.1163.0(@aws-sdk/client-s3@3.1163.0))(@date-fns/tz@1.5.0)(@smithy/fetch-http-handler@5.8.1)(@smithy/node-http-handler@4.14.2)(aws-cdk-lib@2.275.0(constructs@10.8.1))(constructs@10.8.1)(date-fns@4.4.0)(es-toolkit@1.53.2)(geojson-validation@1.0.2)(ky@2.2.0)(pg-native@3.9.1)(pg-promise@12.7.1(pg-native@3.9.1)(pg-query-stream@4.17.0(pg@8.23.0(pg-native@3.9.1))))(undici@8.12.4)(zod@4.6.7)
       aws-cdk-lib:
         specifier: 2.275.0
         version: 2.275.0(constructs@10.8.1)
@@ -1353,8 +1353,8 @@ importers:
         specifier: 5.16.1
         version: 5.16.1
       ws:
-        specifier: 8.22.1
-        version: 8.22.1
+        specifier: 8.23.0
+        version: 8.23.0
     devDependencies:
       '@date-fns/tz':
         specifier: 1.5.0
@@ -3037,28 +3037,28 @@ packages:
       undici: 8.12.4
       zod: 4.6.7
 
-  '@digitraffic/common@2026.10.30-1':
-    resolution: {integrity: sha512-0plXsHNoq5gchNDg8on2gpmUglbGfrkc1NSBFYDPFXJ7ZE9rf5WnX+p0Yym3VCLYTPfZCgFSu6+uVYQkwCPY1A==}
+  '@digitraffic/common@2026.11.25-1':
+    resolution: {integrity: sha512-afLX2ELpStyCHOXNmesUknZgdno2fiiQXehz1n1tFeoitoqancQLOsjChXfSG9J9yroD5AwT4q6zfDPHuzcAfw==}
     engines: {node: '>=24 <25'}
     peerDependencies:
-      '@aws-sdk/client-api-gateway': 3.1098.0
-      '@aws-sdk/client-s3': 3.1098.0
-      '@aws-sdk/client-secrets-manager': 3.1098.0
-      '@aws-sdk/client-sns': 3.1098.0
-      '@aws-sdk/lib-storage': 3.1098.0
+      '@aws-sdk/client-api-gateway': 3.1163.0
+      '@aws-sdk/client-s3': 3.1163.0
+      '@aws-sdk/client-secrets-manager': 3.1163.0
+      '@aws-sdk/client-sns': 3.1163.0
+      '@aws-sdk/lib-storage': 3.1163.0
       '@date-fns/tz': 1.5.0
-      '@smithy/fetch-http-handler': 5.6.13
-      '@smithy/node-http-handler': 4.9.13
-      aws-cdk-lib: 2.262.2
-      constructs: 10.7.2
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      aws-cdk-lib: 2.275.0
+      constructs: 10.8.1
       date-fns: 4.4.0
-      es-toolkit: 1.50.0
+      es-toolkit: 1.53.2
       geojson-validation: 1.0.2
-      ky: 2.0.2
-      pg-native: 3.8.0
-      pg-promise: 12.7.0
-      undici: 8.12.2
-      zod: 4.4.3
+      ky: 2.2.0
+      pg-native: 3.9.1
+      pg-promise: 12.7.1
+      undici: 8.12.4
+      zod: 4.6.7
 
   '@discoveryjs/json-ext@1.1.0':
     resolution: {integrity: sha512-Xc3VhU02wqZ1HvHRJUwL09HkZSTvidqY5Ya0NXBSYOxAp+Ln9dcJr9fySI+CkONzP3PekQo9WdzCv0PGER/mOA==}
@@ -6862,6 +6862,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xml2js@0.6.2:
     resolution: {integrity: sha512-T4rieHaC1EXcES0Kxxj4JWgaUQHDk+qwHcYOCFHfiwKz7tOVPLq7Hjq9dM1WCMhylqMEfP7hMcOIChvotiZegA==}
     engines: {node: '>=4.0.0'}
@@ -7562,26 +7574,26 @@ snapshots:
       undici: 8.12.4
       zod: 4.6.7
 
-  '@digitraffic/common@2026.10.30-1(@aws-sdk/client-api-gateway@3.1098.0)(@aws-sdk/client-s3@3.1098.0)(@aws-sdk/client-secrets-manager@3.1098.0)(@aws-sdk/client-sns@3.1098.0)(@aws-sdk/lib-storage@3.1098.0(@aws-sdk/client-s3@3.1098.0))(@date-fns/tz@1.5.0)(@smithy/fetch-http-handler@5.6.13)(@smithy/node-http-handler@4.9.13)(aws-cdk-lib@2.262.2(constructs@10.7.2))(constructs@10.7.2)(date-fns@4.4.0)(es-toolkit@1.50.0)(geojson-validation@1.0.2)(ky@2.0.2)(pg-native@3.8.0)(pg-promise@12.7.0(pg-native@3.8.0)(pg-query-stream@4.16.0(pg@8.23.0(pg-native@3.8.0))))(undici@8.10.2)(zod@4.4.3)':
+  '@digitraffic/common@2026.11.25-1(@aws-sdk/client-api-gateway@3.1163.0)(@aws-sdk/client-s3@3.1163.0)(@aws-sdk/client-secrets-manager@3.1163.0)(@aws-sdk/client-sns@3.1163.0)(@aws-sdk/lib-storage@3.1163.0(@aws-sdk/client-s3@3.1163.0))(@date-fns/tz@1.5.0)(@smithy/fetch-http-handler@5.8.1)(@smithy/node-http-handler@4.14.2)(aws-cdk-lib@2.275.0(constructs@10.8.1))(constructs@10.8.1)(date-fns@4.4.0)(es-toolkit@1.53.2)(geojson-validation@1.0.2)(ky@2.2.0)(pg-native@3.9.1)(pg-promise@12.7.1(pg-native@3.9.1)(pg-query-stream@4.17.0(pg@8.23.0(pg-native@3.9.1))))(undici@8.12.4)(zod@4.6.7)':
     dependencies:
-      '@aws-sdk/client-api-gateway': 3.1098.0
-      '@aws-sdk/client-s3': 3.1098.0
-      '@aws-sdk/client-secrets-manager': 3.1098.0
-      '@aws-sdk/client-sns': 3.1098.0
-      '@aws-sdk/lib-storage': 3.1098.0(@aws-sdk/client-s3@3.1098.0)
+      '@aws-sdk/client-api-gateway': 3.1163.0
+      '@aws-sdk/client-s3': 3.1163.0
+      '@aws-sdk/client-secrets-manager': 3.1163.0
+      '@aws-sdk/client-sns': 3.1163.0
+      '@aws-sdk/lib-storage': 3.1163.0(@aws-sdk/client-s3@3.1163.0)
       '@date-fns/tz': 1.5.0
-      '@smithy/fetch-http-handler': 5.6.13
-      '@smithy/node-http-handler': 4.9.13
-      aws-cdk-lib: 2.262.2(constructs@10.7.2)
-      constructs: 10.7.2
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      aws-cdk-lib: 2.275.0(constructs@10.8.1)
+      constructs: 10.8.1
       date-fns: 4.4.0
-      es-toolkit: 1.50.0
+      es-toolkit: 1.53.2
       geojson-validation: 1.0.2
-      ky: 2.0.2
-      pg-native: 3.8.0
-      pg-promise: 12.7.0(pg-native@3.8.0)(pg-query-stream@4.16.0(pg@8.23.0(pg-native@3.8.0)))
-      undici: 8.10.2
-      zod: 4.4.3
+      ky: 2.2.0
+      pg-native: 3.9.1
+      pg-promise: 12.7.1(pg-native@3.9.1)(pg-query-stream@4.17.0(pg@8.23.0(pg-native@3.9.1)))
+      undici: 8.12.4
+      zod: 4.6.7
 
   '@discoveryjs/json-ext@1.1.0': {}
 
@@ -11420,7 +11432,7 @@ snapshots:
       socks: 2.8.10
       split2: 4.2.0
       worker-timers: 8.0.34
-      ws: 8.22.1
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -12497,6 +12509,8 @@ snapshots:
       signal-exit: 4.1.0
 
   ws@8.22.1: {}
+
+  ws@8.23.0: {}
 
   xml2js@0.6.2:
     dependencies:

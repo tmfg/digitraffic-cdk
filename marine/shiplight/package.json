@@ -19,7 +19,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@digitraffic/common": "2026.11.13-1",
+    "@digitraffic/common": "2026.11.25-1",
     "aws-cdk-lib": "2.275.0",
     "constructs": "10.8.1",
     "ky": "2.2.0",
