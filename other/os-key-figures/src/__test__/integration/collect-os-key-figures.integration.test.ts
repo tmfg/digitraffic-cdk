@@ -11,7 +11,8 @@
  * 4. Stop containers: docker compose -f src/__test__/integration/docker-compose.yml down
  */
 import ky from "ky";
-import mysql from "mysql";
+import type { Connection } from "mysql2";
+import mysql from "mysql2";
 import {
   afterAll,
   beforeAll,
@@ -50,7 +51,7 @@ const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
 
 // MySQL connection for verifying persisted data
-let mysqlConnection: mysql.Connection;
+let mysqlConnection: Connection;
 
 describe("Integration Tests: Refactored Architecture", () => {
   beforeAll(async () => {

@@ -1,12 +1,13 @@
-import util from "node:util";
 import { S3Client } from "@aws-sdk/client-s3";
 import { logger } from "@digitraffic/common/dist/aws/runtime/logging/dt-logger-default";
 import { uploadToS3 } from "@digitraffic/common/dist/aws/runtime/s3";
 import { getEnvVariable } from "@digitraffic/common/dist/utils/utils";
-import mysql from "mysql";
+import type { Connection } from "mysql2/promise";
+import mysql from "mysql2/promise";
+import { createMySqlConnectionOptions } from "../adapters/driven/mysql/mysql-connection-options.js";
 
 const s3 = new S3Client();
-interface KeyFigure {
+export interface KeyFigure {
   filter: string;
   value: unknown;
   name: string;
@@ -18,16 +19,38 @@ interface KeyFigure {
 
 type KeyFiguresQueryResult = { from: Date; value: number }[];
 
-const mysqlOpts = {
+const connectionOptions = createMySqlConnectionOptions({
   host: getEnvVariable("MYSQL_ENDPOINT"),
   user: getEnvVariable("MYSQL_USERNAME"),
   password: getEnvVariable("MYSQL_PASSWORD"),
   database: getEnvVariable("MYSQL_DATABASE"),
-};
+  tls: true,
+});
 
-const conn = mysql.createConnection(mysqlOpts);
+// Connect on the first query so that a connection error fails the invocation
+// instead of becoming an unhandled rejection during Lambda initialization.
+let connectionPromise: Promise<Connection> | undefined;
 
-const query = util.promisify(conn.query).bind(conn);
+async function query(sql: string): Promise<unknown> {
+  let pendingConnection = connectionPromise;
+  if (!pendingConnection) {
+    pendingConnection = mysql.createConnection(connectionOptions);
+    connectionPromise = pendingConnection;
+  }
+
+  let connection: Connection;
+  try {
+    connection = await pendingConnection;
+  } catch (error) {
+    if (connectionPromise === pendingConnection) {
+      connectionPromise = undefined;
+    }
+    throw error;
+  }
+
+  const [rows] = await connection.query(sql);
+  return rows;
+}
 
 const BUCKET_NAME = getEnvVariable("BUCKET_NAME");
 
@@ -68,15 +91,15 @@ function createGraph(
   `;
 }
 
-function topDataToGraphData(
+export function topDataToGraphData(
   data: KeyFigure[],
 ): { values: [Date, number][]; key: string }[] {
   const output: { [key: string]: [Date, number][] } = {};
   for (const rivi of data) {
-    const valueJson = JSON.parse(rivi.value as string) as Record<
-      string,
-      number
-    >;
+    const valueJson =
+      typeof rivi.value === "string"
+        ? (JSON.parse(rivi.value) as Record<string, number>)
+        : (rivi.value as Record<string, number>);
     for (const [key, value] of Object.entries(valueJson)) {
       let item = output[key];
       if (!item) {
@@ -502,7 +525,7 @@ async function createIndex(): Promise<string> {
   <footer>
     <span>Details for whole service <a href="${base64encodeFilter(
       "@transport_type:*",
-    )}.html">here</a>. Graphs only show endpoints which receive over 50k requests. Last updated: ${new Date().toISOString()}</span>
+    )}.html">here</a>. Monthly trends <a href="../digitraffic-monthly/index.html">here</a>. Graphs only show endpoints which receive over 50k requests. Last updated: ${new Date().toISOString()}</span>
   </footer>
   </body>
   </html>

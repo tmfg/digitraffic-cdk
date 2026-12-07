@@ -9,6 +9,8 @@
     "build:tsc": "heft build --clean",
     "build:watch": "heft build-watch --clean",
     "cdk": "cdk",
+    "cdk-deploy-status-prod": "rushx build && ../../scripts/cdk-diff-and-deploy.sh status-prod deploy DigitrafficStatisticsStack",
+    "cdk-diff-status-prod": "rushx build && ../../scripts/cdk-diff-and-deploy.sh status-prod diff DigitrafficStatisticsStack",
     "check:python-image": "docker build --platform linux/arm64 --tag digitraffic-statistics-check:local digitraffic-figures",
     "ci:test": "vitest run --reporter=junit --outputFile=test-results.xml",
     "compile-lambdas": "node lib/esbuild.js",

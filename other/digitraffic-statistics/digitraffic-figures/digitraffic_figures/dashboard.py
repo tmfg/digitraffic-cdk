@@ -167,6 +167,15 @@ def create_layout(dash_app, df, figures, logger):
             html.Div(
                 children=[
                     html.H1(children="Digitrafficin avainluvut"),
+                    html.P(
+                        children=[
+                            "Rajapintakohtaiset tilastot: ",
+                            html.A(
+                                children="API statistics",
+                                href="../digitraffic-api-statistics/index.html",
+                            ),
+                        ]
+                    ),
                     html.H2(children="Muutos 3kk ajalla", style=dict(paddingTop="1em")),
                     html.Div(children=figures.change_in_period_time_frame()),
                     dbc.Row(

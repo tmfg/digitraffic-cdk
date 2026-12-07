@@ -125,7 +125,10 @@ def fetch_data_from_database(logger):
     url = "mysql+pymysql://{username}:{password}@{host}:{port}/{database}".format(
         **secret
     )
-    engine = create_engine(url)
+    connect_args = {}
+    if ca_bundle := os.getenv("DB_SSL_CA"):
+        connect_args["ssl"] = {"ca": ca_bundle}
+    engine = create_engine(url, connect_args=connect_args)
 
     with engine.connect() as conn:
         df = pd.read_sql_query(

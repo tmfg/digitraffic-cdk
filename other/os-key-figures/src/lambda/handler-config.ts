@@ -36,6 +36,7 @@ export function createConfigFromEnvironment(): LambdaConfiguration {
       user: getEnvVariable("MYSQL_USERNAME"),
       password: getEnvVariable("MYSQL_PASSWORD"),
       database: getEnvVariable("MYSQL_DATABASE"),
+      tls: true,
     },
     endpoints: createEndpointDiscoveryConfig(),
     metricDefinitions: createMetricDefinitions(),

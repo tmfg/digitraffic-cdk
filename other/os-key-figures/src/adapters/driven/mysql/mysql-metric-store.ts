@@ -1,7 +1,10 @@
-import mysql from "mysql";
+import type { Connection } from "mysql2/promise";
+import mysql from "mysql2/promise";
 import { MetricStoreError } from "../../../domain/errors/collection-error.js";
 import type { CollectedMetric } from "../../../domain/types/collected-metric.js";
 import type { ForPersistingMetrics } from "../../../ports/driven/for-persisting-metrics.js";
+import type { MySqlConnectionConfig } from "./mysql-connection-options.js";
+import { createMySqlConnectionOptions } from "./mysql-connection-options.js";
 
 const KEY_FIGURES_TABLE_NAME = "key_figures";
 const DUPLICATES_TABLE_NAME = "duplicates";
@@ -9,28 +12,19 @@ const DUPLICATES_TABLE_NAME = "duplicates";
 /**
  * Configuration for the MySQL metric store.
  */
-export interface MySqlMetricStoreConfig {
-  readonly host: string;
-  readonly port?: number;
-  readonly user: string;
-  readonly password: string;
-  readonly database: string;
-}
+export type MySqlMetricStoreConfig = MySqlConnectionConfig;
 
 /**
  * MySqlMetricStore implements ForPersistingMetrics using MySQL as the storage backend.
  */
 export class MySqlMetricStore implements ForPersistingMetrics {
-  private readonly connection: mysql.Connection;
+  private readonly connectionOptions: ReturnType<
+    typeof createMySqlConnectionOptions
+  >;
+  private connectionPromise?: Promise<Connection>;
 
   constructor(config: MySqlMetricStoreConfig) {
-    this.connection = mysql.createConnection({
-      host: config.host,
-      port: config.port,
-      user: config.user,
-      password: config.password,
-      database: config.database,
-    });
+    this.connectionOptions = createMySqlConnectionOptions(config);
   }
 
   async persist(metrics: CollectedMetric[]): Promise<void> {
@@ -121,39 +115,54 @@ export class MySqlMetricStore implements ForPersistingMetrics {
     );
   }
 
-  private query<T>(sql: string, values?: unknown[]): Promise<T> {
-    return new Promise((resolve, reject) => {
-      this.connection.query(sql, values, (error, rows) => {
-        if (error) {
-          reject(
-            new MetricStoreError(`Query failed: ${error.message}`, {
-              cause: error,
-              operation: "query",
-              inputValues: { sql, values },
-            }),
-          );
-        } else {
-          resolve(rows as T);
-        }
-      });
-    });
+  private async query<T>(sql: string, values?: unknown[]): Promise<T> {
+    try {
+      const connection = await this.getConnection();
+      const [rows] = await connection.query(sql, values);
+      return rows as T;
+    } catch (error) {
+      throw this.createStoreError("query", sql, values, error);
+    }
   }
 
-  private execute(sql: string, values?: unknown[]): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.connection.query(sql, values, (error) => {
-        if (error) {
-          reject(
-            new MetricStoreError(`Execute failed: ${error.message}`, {
-              cause: error,
-              operation: "execute",
-              inputValues: { sql, values },
-            }),
-          );
-        } else {
-          resolve();
-        }
-      });
+  private async execute(sql: string, values?: unknown[]): Promise<void> {
+    try {
+      const connection = await this.getConnection();
+      await connection.query(sql, values);
+    } catch (error) {
+      throw this.createStoreError("execute", sql, values, error);
+    }
+  }
+
+  private async getConnection(): Promise<Connection> {
+    let pendingConnection = this.connectionPromise;
+    if (!pendingConnection) {
+      pendingConnection = mysql.createConnection(this.connectionOptions);
+      this.connectionPromise = pendingConnection;
+    }
+
+    try {
+      return await pendingConnection;
+    } catch (error) {
+      if (this.connectionPromise === pendingConnection) {
+        this.connectionPromise = undefined;
+      }
+      throw error;
+    }
+  }
+
+  private createStoreError(
+    operation: "query" | "execute",
+    sql: string,
+    values: unknown[] | undefined,
+    error: unknown,
+  ): MetricStoreError {
+    const cause = error instanceof Error ? error : new Error(String(error));
+    const operationLabel = operation === "query" ? "Query" : "Execute";
+    return new MetricStoreError(`${operationLabel} failed: ${cause.message}`, {
+      cause,
+      operation,
+      inputValues: { sql, values },
     });
   }
 
@@ -161,8 +170,10 @@ export class MySqlMetricStore implements ForPersistingMetrics {
    * Close the database connection.
    */
   close(): Promise<void> {
-    return new Promise((resolve) => {
-      this.connection.end(() => resolve());
-    });
+    const pendingConnection = this.connectionPromise;
+    if (!pendingConnection) {
+      return Promise.resolve();
+    }
+    return pendingConnection.then((connection) => connection.end());
   }
 }

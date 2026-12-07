@@ -11,7 +11,8 @@
  */
 
 import ky from "ky";
-import mysql from "mysql";
+import type { Connection } from "mysql2";
+import mysql from "mysql2";
 import {
   afterAll,
   afterEach,
@@ -48,7 +49,7 @@ const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
 
 // MySQL connection for verifying persisted data
-let mysqlConnection: mysql.Connection;
+let mysqlConnection: Connection;
 let metricStore: MySqlMetricStore;
 
 describe("Integration Tests: MetricCollectionService.collectAndPersist", () => {
@@ -73,6 +74,9 @@ describe("Integration Tests: MetricCollectionService.collectAndPersist", () => {
       user: TEST_CONFIG.mysql.user,
       password: TEST_CONFIG.mysql.password,
       database: TEST_CONFIG.mysql.database,
+      // The local Docker MySQL has no certificate signed by the AWS RDS CA.
+      // The Lambdas use TLS (see handler-config.ts and create-visualizations.ts).
+      tls: false,
     });
   }, 60000);
 

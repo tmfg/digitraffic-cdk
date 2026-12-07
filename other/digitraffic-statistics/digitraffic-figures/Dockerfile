@@ -2,7 +2,7 @@ ARG FUNCTION_DIR="/function"
 
 ARG PYTHON_VERSION=3.12
 
-FROM arm64v8/python:${PYTHON_VERSION}-slim as build-image
+FROM arm64v8/python:${PYTHON_VERSION}-slim AS build-image
 
 RUN apt-get update \
     && apt-get install -y \
@@ -28,6 +28,7 @@ WORKDIR ${FUNCTION_DIR}
 
 COPY --from=build-image ${FUNCTION_DIR} ${FUNCTION_DIR}
 COPY digitraffic_figures ${FUNCTION_DIR}/digitraffic_figures
+COPY certs ${FUNCTION_DIR}/certs
 COPY app.py ${FUNCTION_DIR}
 
 RUN python -m compileall .

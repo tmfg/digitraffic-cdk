@@ -112,6 +112,8 @@ export class StatisticsIntegrations {
         environment: {
           ...stack.statisticsProps.figuresLambdaEnv,
           [EnvKeys.APP_NAME]: "other-digitraffic-statistics",
+          // Copied into the image in digitraffic-figures/Dockerfile
+          DB_SSL_CA: "/function/certs/eu-west-1-bundle.pem",
         },
       },
     );

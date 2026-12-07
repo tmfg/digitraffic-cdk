@@ -1,6 +1,11 @@
 # OS Key Figures
 
-A Lambda function that collects API usage statistics from OpenSearch access logs and persists them to a MySQL database for visualization and analysis.
+Collects monthly Digitraffic API usage statistics from the OpenSearch access logs, saves them to Aurora MySQL and creates HTML chart pages from them.
+
+This project **creates** the statistics. It has no user interface of its own.
+The [digitraffic-statistics](../digitraffic-statistics/README.md) project
+**shows** them: it serves the chart pages made here and runs a web application
+that reads the same `key_figures` table.
 
 ## Table of Contents
 
@@ -8,6 +13,7 @@ A Lambda function that collects API usage statistics from OpenSearch access logs
 - [Design](#design)
 - [Configuration](#configuration)
 - [Running Manually](#running-manually)
+- [Deployment](#deployment)
 - [Extending the Code](#extending-the-code)
   - [Adding a New Metric](#scenario-1-adding-a-new-metric)
   - [Adding a New Service](#scenario-2-adding-a-new-service)
@@ -17,13 +23,22 @@ A Lambda function that collects API usage statistics from OpenSearch access logs
 
 ## Overview
 
-This Lambda collects metrics such as:
+The stack has two Lambda functions. Both run on the 1st day of every month (times in UTC):
+
+| Lambda | Runs at | What it does |
+|--------|---------|--------------|
+| `CollectOsKeyFigures` | 03:00–04:45, one EventBridge rule per service and endpoint group | Collects the previous month's metrics from the OpenSearch access logs and saves them to the `key_figures` table |
+| `CreateKeyFigureVisualizations` | 05:00 | Reads the `key_figures` table, creates HTML chart pages and uploads them to the S3 bucket set in `visualizationsBucketName` |
+
+`CollectOsKeyFigures` collects metrics such as:
 - HTTP request counts
 - Bytes transferred
 - Unique IP addresses
 - Top referers, user agents, and digitraffic-users
 
 Metrics are collected per-service (RAIL, ROAD, MARINE, AFIR) and per-endpoint.
+
+The [digitraffic-statistics](../digitraffic-statistics/README.md) stack serves the chart pages at `digitraffic-api-statistics`. Its `digitraffic-monthly` application also reads the `key_figures` table.
 
 ---
 
@@ -120,6 +135,14 @@ classDiagram
 
 Configuration is loaded from environment variables in `handler-config.ts`
 
+### Database connection
+
+Both Lambdas connect to Aurora MySQL with `mysql2` over TLS. The connection
+options are created in `src/adapters/driven/mysql/mysql-connection-options.ts`.
+The server certificate and host name are verified against the AWS RDS CA
+certificates in the `aws-ssl-profiles` package. TLS is turned off only for the
+local test database.
+
 ---
 
 ## Running Manually
@@ -141,7 +164,20 @@ aws lambda invoke --function-name CollectOsKeyFigures \
   /dev/stdout
 ```
 
-Re-running a month that has already been collected inserts duplicate rows, so delete the existing rows for that month first. Run `CreateKeyFigureVisualizations` afterwards to update the visualizations.
+If the month has already been collected, the new values are written to the `duplicates` table and `key_figures` is not changed. To replace the values in `key_figures`, delete the existing rows for that month first. Run `CreateKeyFigureVisualizations` afterwards to update the visualizations.
+
+---
+
+## Deployment
+
+The stack `OsKeyFiguresStackProd` is deployed to the Status prod account. Run these in this project directory:
+
+```bash
+rushx cdk-diff-status-prod
+rushx cdk-deploy-status-prod
+```
+
+Both scripts build the project first, and the deploy script asks for confirmation before it deploys.
 
 ---
 
@@ -290,7 +326,7 @@ rushx test:integration --test-name-pattern "TEST_NAME"
 
 ### Test Structure
 
-- **`src/__test__/integration/docker-compose.yml`** - Defines OpenSearch (port 9200) and MySQL (port 3306)
+- **`src/__test__/integration/docker-compose.yml`** - Defines OpenSearch (port 9200) and MySQL (port 3306). Keep the MySQL major version the same as in Aurora (8.4)
 - **`src/__test__/integration/setup.ts`** - Test utilities for seeding data and managing test infrastructure
 
 ### Troubleshooting

@@ -21,6 +21,8 @@
 !/digitraffic-figures/scripts/
 !/digitraffic-figures/scripts/**.py
 !/digitraffic-figures/scripts/**.txt
+!/digitraffic-figures/scripts/update_rds_ca_bundle.sh
+!/digitraffic-figures/certs/*.pem
 !/digitraffic-figures/dbfigures/sql
 !/digitraffic-figures/app.py
 !/digitraffic-figures/digitraffic_figures/
