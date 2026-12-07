@@ -10,6 +10,7 @@ import {
   geojsonSchema,
   getModelReference,
 } from "@digitraffic/common/dist/utils/api-model";
+import { Size } from "aws-cdk-lib";
 import type { Model, Resource } from "aws-cdk-lib/aws-apigateway";
 import { faultsSchema } from "./model/fault-schema.js";
 
@@ -20,6 +21,8 @@ export function create(stack: DigitrafficStack): DigitrafficRestApi {
     stack,
     "ATON-public",
     "ATON public API",
+    undefined,
+    { minCompressionSize: Size.bytes(1000) },
   );
 
   publicApi.createUsagePlan("ATON Api Key", "ATON Usage Plan");

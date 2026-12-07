@@ -11,6 +11,7 @@ import {
   geojsonSchema,
   getModelReference,
 } from "@digitraffic/common/dist/utils/api-model";
+import { Size } from "aws-cdk-lib";
 import type { Model, Resource } from "aws-cdk-lib/aws-apigateway";
 import { JsonSchemaType } from "aws-cdk-lib/aws-apigateway";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
@@ -33,6 +34,8 @@ export class PublicApiV2 {
       stack,
       "CountingSite-public-v2",
       "Counting Site Public API V2",
+      undefined,
+      { minCompressionSize: Size.bytes(1000) },
     );
     const apiKeyId = this.publicApi.createUsagePlan(
       "CS V2 Api Key",
