@@ -164,7 +164,12 @@ export const monitoredApps: MonitoredApp[] = [
       },
       {
         name: "Rail Infra-api Swagger UI",
-        url: "https://rata.digitraffic.fi/infra-api/0.7/swagger-ui.html",
+        url: "https://rata.digitraffic.fi/infra-api/swagger-ui/index.html",
+        protocol: EndpointProtocol.HTTP,
+      },
+      {
+        name: "Rail jeti-api Swagger UI",
+        url: "https://rata.digitraffic.fi/jeti-api/swagger-ui/index.html",
         protocol: EndpointProtocol.HTTP,
       },
       {
