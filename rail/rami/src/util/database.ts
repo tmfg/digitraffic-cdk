@@ -1,5 +1,6 @@
 import { logger } from "@digitraffic/common/dist/aws/runtime/logging/dt-logger-default";
 import { getEnvVariable } from "@digitraffic/common/dist/utils/utils";
+import awsSslProfiles from "aws-ssl-profiles";
 import type { Connection, Pool } from "mysql2/promise.js";
 import { createPool } from "mysql2/promise.js";
 import { getFromEnvOrSecret } from "./secret.js";
@@ -111,6 +112,13 @@ export async function initMysqlDbConnection(): Promise<Pool> {
     user,
     password,
     database,
+    // Remote: verifies the AWS RDS CA but not the hostname, because DB_URI can
+    // be a private DNS name that is not in the RDS server certificate.
+    // Local: the test database uses a self-signed certificate.
+    ssl:
+      host === "localhost"
+        ? { rejectUnauthorized: false }
+        : { ca: awsSslProfiles.ca },
     waitForConnections: true,
     connectionLimit: 10,
     maxIdle: 10, // max idle connections, the default value is the same as `connectionLimit`
