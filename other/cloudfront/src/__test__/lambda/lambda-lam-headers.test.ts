@@ -82,6 +82,47 @@ test("no filename header gets added", async () => {
   });
 });
 
+test("raw file gets csv content type", async () => {
+  const cb = await responseHandlerCall(
+    handler,
+    {
+      uri: "/lamraw_114_25_319.csv",
+      method: "GET",
+    },
+    {
+      status: "200",
+      headers: createHeader("content-type", "binary/octet-stream"),
+    },
+  );
+
+  expectResponse(cb, {
+    headers: {
+      [HEADERS.CONTENT_DISPOSITION]: false,
+      [HEADERS.CONTENT_TYPE]: "text/csv",
+    },
+  });
+});
+
+test("raw file error keeps its content type", async () => {
+  const cb = await responseHandlerCall(
+    handler,
+    {
+      uri: "/lamraw_114_25_999.csv",
+      method: "GET",
+    },
+    {
+      status: "403",
+      headers: createHeader("content-type", "application/xml"),
+    },
+  );
+
+  expectResponse(cb, {
+    headers: {
+      "content-type": "application/xml",
+    },
+  });
+});
+
 test("snowflake headers get deleted", async () => {
   const cb = await responseHandlerCall(
     handler,

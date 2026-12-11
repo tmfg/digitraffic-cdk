@@ -15,6 +15,9 @@ export const HEADERS = {
   X_API_KEY: "x-api-key",
 } as const;
 
+// lambda-lam-redirect has already changed /api/tms/v1/history/raw/lamraw_*.csv to /lamraw_*.csv
+const RAW_FILE_URI = /^\/lamraw_[^/]+\.csv$/;
+
 /*
     This is an edge lambda that should be run at cloudfront at viewer response event.
     It adds CORS headers to a response.
@@ -53,6 +56,17 @@ export const handler: CloudFrontResponseHandler = async (
         {
           key: HEADERS.CONTENT_TYPE,
           value: "text/csv; charset=utf-8",
+        },
+      ];
+    } else if (
+      RAW_FILE_URI.test(request.uri) &&
+      (response.status === "200" || response.status === "206")
+    ) {
+      // Raw files from S3 come as binary/octet-stream, which CloudFront does not compress
+      headers[HEADERS.CONTENT_TYPE.toLowerCase()] = [
+        {
+          key: HEADERS.CONTENT_TYPE,
+          value: "text/csv",
         },
       ];
     }
