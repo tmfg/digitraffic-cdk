@@ -1,8 +1,10 @@
 import crypto from "node:crypto";
 import type { LoggerMethodType } from "@digitraffic/common/dist/aws/runtime/logging/dt-logger-default";
 import { logger } from "@digitraffic/common/dist/aws/runtime/logging/dt-logger-default";
+import { MaintenanceLogger } from "@digitraffic/common/dist/aws/runtime/logging/maintenance-logger";
 import type { DTDatabase } from "@digitraffic/common/dist/database/database";
 import { inDatabase } from "@digitraffic/common/dist/database/database";
+import { StopWatch } from "@digitraffic/common/dist/utils/stop-watch";
 import { parseISO } from "date-fns";
 import type { DbObservationData } from "../dao/maintenance-tracking-dao.js";
 import * as MaintenanceTrackingDb from "../dao/maintenance-tracking-dao.js";
@@ -28,34 +30,59 @@ export async function saveMaintenanceTrackingObservationData(
   return a.filter((id) => id !== undefined).length;
 }
 
-export function cleanMaintenanceTrackingData(
+export const MAX_MAINTENANCE_TRACKINGS_TO_DELETE = 1_000_000;
+
+/**
+ * @returns number of deleted maintenance trackings
+ */
+export async function cleanMaintenanceTrackingData(
   hoursToKeep: number,
-): Promise<void> {
+  maxToDelete: number = MAX_MAINTENANCE_TRACKINGS_TO_DELETE,
+): Promise<number> {
   const method =
     `${service}.cleanMaintenanceTrackingData` satisfies LoggerMethodType;
-  return inDatabase(async (db: DTDatabase) => {
-    return MaintenanceTrackingDb.getOldestTrackingHours(db).then(
-      async (limitHours) => {
+  const sw = StopWatch.createStarted();
+  const maintenanceLogger = MaintenanceLogger.instance();
+  let deletedCount = 0;
+
+  try {
+    await inDatabase(async (db: DTDatabase) => {
+      let limitHours = await MaintenanceTrackingDb.getOldestTrackingHours(db);
+      logger.info({
+        method,
+        message: `oldestHours ${limitHours} and hoursToKeep ${hoursToKeep}`,
+      });
+
+      while (limitHours >= hoursToKeep && deletedCount < maxToDelete) {
         logger.info({
           method,
-          message: `oldestHours ${limitHours} and hoursToKeep ${hoursToKeep}`,
+          message: `limitHours ${limitHours}`,
         });
-
-        while (limitHours >= hoursToKeep) {
-          logger.info({
-            method,
-            message: `limitHours ${limitHours}`,
-          });
+        deletedCount +=
           await MaintenanceTrackingDb.cleanMaintenanceTrackingData(
             db,
             limitHours,
+            maxToDelete - deletedCount,
           );
-          limitHours--;
-        }
-        return Promise.resolve();
-      },
+        limitHours--;
+      }
+    });
+  } catch (error) {
+    maintenanceLogger.logError(
+      "maintenance_tracking",
+      sw.getDuration() / 1000,
+      error,
     );
-  });
+    throw error;
+  }
+
+  maintenanceLogger.logCleanup(
+    "maintenance_tracking",
+    deletedCount,
+    maxToDelete,
+    sw.getDuration() / 1000,
+  );
+  return deletedCount;
 }
 
 export function createMaintenanceTrackingMessageHash(

@@ -73,6 +73,7 @@ const PS_CLEAR_PREVIOUS_MAINTENANCE_TRACKING_ID_OLDER_THAN_HOURS =
         UPDATE maintenance_tracking
         SET previous_tracking_id = NULL
         WHERE end_time < (now() - $1 * INTERVAL '1 hour')
+          AND previous_tracking_id IS NOT NULL
 `,
   });
 
@@ -80,22 +81,34 @@ const PS_DELETE_MAINTENANCE_TRACKINGS_OLDER_THAN_HOURS =
   new pgPromise.PreparedStatement({
     name: "PS_DELETE_MAINTENANCE_TRACKINGS_OLDER_THAN_HOURS",
     text: `
-        DELETE
-        FROM maintenance_tracking tgt
-        WHERE end_time < (now() - $1 * INTERVAL '1 hour')
-          -- Delete only if there is no reference from later tracking to this row
-          AND NOT EXISTS(SELECT NULL FROM maintenance_tracking t WHERE t.previous_tracking_id = tgt.id)
-          -- Delete only, if there is at least one later tracking left to database. We need to leave at least one row/domain
-          -- to get last modified date for REST API
-          AND EXISTS(SELECT NULL FROM maintenance_tracking t WHERE t.domain = tgt.domain AND t.created > tgt.created);
+        WITH deleted AS (
+            DELETE
+            FROM maintenance_tracking
+            WHERE id IN (
+                SELECT tgt.id
+                FROM maintenance_tracking tgt
+                WHERE tgt.end_time < (now() - $1 * INTERVAL '1 hour')
+                  -- Delete only if there is no reference from later tracking to this row
+                  AND NOT EXISTS(SELECT NULL FROM maintenance_tracking t WHERE t.previous_tracking_id = tgt.id)
+                  -- Delete only, if there is at least one later tracking left to database. We need to leave at least one row/domain
+                  -- to get last modified date for REST API
+                  AND EXISTS(SELECT NULL FROM maintenance_tracking t WHERE t.domain = tgt.domain AND t.created > tgt.created)
+                LIMIT $2
+            )
+            RETURNING id
+        ) SELECT COUNT(*) AS count FROM deleted
 `,
   });
 
+/**
+ * @returns number of deleted rows, at most maxToDelete
+ */
 export async function cleanMaintenanceTrackingData(
   db: DTDatabase,
   hoursToKeep: number,
-): Promise<void> {
-  await db.tx(async (t) => {
+  maxToDelete: number,
+): Promise<number> {
+  return await db.tx(async (t) => {
     // These should and must be run in given order https://github.com/vitaly-t/pg-promise/issues/307
     // Sequential awaits: a single connection can only run one query at a time;
     // t.batch over pre-invoked queries runs them concurrently (order not
@@ -104,9 +117,11 @@ export async function cleanMaintenanceTrackingData(
       await t.none(PS_CLEAR_PREVIOUS_MAINTENANCE_TRACKING_ID_OLDER_THAN_HOURS, [
         hoursToKeep,
       ]);
-      await t.none(PS_DELETE_MAINTENANCE_TRACKINGS_OLDER_THAN_HOURS, [
-        hoursToKeep,
-      ]);
+      const result = await t.one<{ count: string }>(
+        PS_DELETE_MAINTENANCE_TRACKINGS_OLDER_THAN_HOURS,
+        [hoursToKeep, maxToDelete],
+      );
+      return parseInt(result.count, 10);
     } catch (error) {
       logger.error({
         method: "MaintenanceTrackingDao.cleanMaintenanceTrackingData",
