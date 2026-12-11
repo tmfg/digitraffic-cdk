@@ -64,6 +64,22 @@ only with a `-rail-prd` profile.
     rushx cdk-deploy-afir-test    
     rushx cdk-deploy-afir-prod
 
+## Geoblocking
+
+To block requests from some countries, add `withGeoblock` to the distribution's
+`WafRules` in the config (`src/bin/common.ts`). Use ISO 3166-1 alpha-2 country codes:
+
+    RAIL: WafRules.per5min(4000, 300).withGeoblock("CN", "SG"),
+
+This adds a WAF rule named `GeoBlock` to the distribution's WebACL. It blocks
+matching requests with HTTP 403. To remove the block, remove the `withGeoblock` call
+and deploy again.
+
+Geoblocking does nothing for count-only rules (`WafRules.per5minCount`).
+
+`DistributionProps.geoblock` (CloudFront geo restriction) also exists, but the
+builder does not set it, so use the WAF rule above.
+
 ## After that?
 
 1. Check weathercam-bucket, you must give permission to created
