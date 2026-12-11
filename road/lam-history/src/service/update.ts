@@ -48,8 +48,6 @@ function doUploadToS3(
     Bucket: bucketName,
     Key: fileName,
     Body: body,
-    // CloudFront compresses only known content types, e.g. not binary/octet-stream
-    ContentType: "application/json",
   });
   return s3.send(command).catch((error: Error) => {
     logger.error({
