@@ -853,12 +853,13 @@ describe(
       expect(deletedCount).toBe(0);
     });
 
+    // at least 2 h from the limit, so a DST change in the past week can't hit it
     function olderThanAWeek(): Date {
-      return subHours(subDays(new Date(), 7), getRandomInteger(0, 999));
+      return subHours(subDays(new Date(), 7), getRandomInteger(2, 999));
     }
 
     function newerThanAWeek(): Date {
-      return addHours(subDays(new Date(), 7), getRandomInteger(0, 999));
+      return addHours(subDays(new Date(), 7), getRandomInteger(2, 999));
     }
 
     function createPortcall(timestamp: ApiTimestamp): Promise<void> {

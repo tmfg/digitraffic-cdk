@@ -206,7 +206,8 @@ describe("schedules", () => {
 
     const etd: ApiTimestamp = newTimestamp({
       eventType: EventType.ETD,
-      eventTime: subMinutes(Date.now(), getRandomNumber(1, 5)),
+      // stay clear of the 5 minute limit, newTimestamp drops milliseconds
+      eventTime: subMinutes(Date.now(), getRandomNumber(1, 4)),
       locode: defaultLocode,
     });
 

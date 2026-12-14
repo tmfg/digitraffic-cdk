@@ -80,7 +80,8 @@ describe("AwakeAiETAShipService", () => {
     const service = new AwakeAiETAShipService(api, createOAuthTokenApi());
     const ship = newDbETAShip(
       "FIKEK",
-      addHours(Date.now(), getRandomInteger(24, 100)),
+      // 25 h minimum: with exactly 24 h, time passes before the check and the difference is 23 h
+      addHours(Date.now(), getRandomInteger(25, 100)),
     );
     vi.spyOn(AwakeAiETAShipApi.prototype, "getETA").mockResolvedValue(
       createVoyageResponse("FILOL", ship.imo, 123456789),
