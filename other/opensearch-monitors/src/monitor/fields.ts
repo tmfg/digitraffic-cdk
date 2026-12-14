@@ -31,7 +31,7 @@ export type AppField =
 
 export type NginxField = "@timestamp";
 
-export type TimingField = "tookMs" | "name";
+export type TimingField = "tookMs" | "name" | "target";
 
 export type CloudfrontField =
   | "@timestamp"
