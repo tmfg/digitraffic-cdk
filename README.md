@@ -29,58 +29,28 @@ rush update
 
 ### Update dependencies for all projects
 
-All dependency updates use `./update-deps.sh` which automatically runs: `rush update --full`, `rush update-autoinstaller`, `rush install`
+Use `./update-deps.sh` to update dependencies. By default, it updates all
+eligible dependencies outside the 7-day release cooldown, excluding
+`typescript` and `@types/node`. It also updates `@digitraffic/common` to npm's
+latest version; that package is intentionally excluded from the cooldown.
+The script then runs `rush update --full`, updates the Rush command-line
+autoinstaller, and runs `rush install`. It does not build or test projects.
+Running `rush update` alone resolves dependencies within the existing version
+ranges; use this script to update those ranges.
 
-**Update all dependencies (recommended)**
-
-```shell
-# Updates all dependencies with 7-day cooldown (excludes typescript and @types/node)
-./update-deps.sh
-
-# Audit dependency vulnerabilities
-rush audit
-
-# Verify everything builds
-rush rebuild
-```
-
-**Update CDK dependencies only**
+Without arguments, the script updates all packages. To update only selected
+packages, pass a package filter as the first argument:
 
 ```shell
-# Update only AWS CDK packages (aws-cdk, aws-cdk-lib, @aws-cdk/*)
-./update-deps.sh '/^@?aws-cdk/'
-
-# Audit dependency vulnerabilities
-rush audit
-
-# Verify everything builds
-rush rebuild
+./update-deps.sh                          # All packages, including AWS SDK and CDK
+./update-deps.sh '/^@?aws-cdk/'           # Only AWS CDK packages
+./update-deps.sh '/^@aws-sdk\//'          # Only AWS SDK packages
+./update-deps.sh '/^(vitest|esbuild)$/'   # Only specific packages
 ```
 
-**Update specific packages**
-
-```shell
-# Update only vitest-related packages
-./update-deps.sh '/^@?vitest|^vitest$/'
-
-# Audit dependency vulnerabilities
-rush audit
-
-# Update only AWS SDK packages
-./update-deps.sh '/^@aws-sdk\//'
-
-# Audit dependency vulnerabilities
-rush audit
-
-# Update multiple specific packages
-./update-deps.sh '/^(vitest|esbuild)$/'
-
-# Audit dependency vulnerabilities
-rush audit
-
-# Verify everything builds
-rush rebuild
-```
+After updating, review the changes, then run `rush audit`, `rush rebuild`, and
+the relevant tests. The script skips the `lib/` subtree; update
+`lib/digitraffic-common` in its source repository.
 
 **Check global overrides still needed**
 
@@ -88,7 +58,7 @@ rush rebuild
 ./check-global-overrides.sh
 ```
 
-See [DEPENDENCY_OVERRIDES.md](DEPENDENCY_OVERRIDES.md) for the full review flow.
+For the full review process, see [DEPENDENCY_OVERRIDES.md](DEPENDENCY_OVERRIDES.md).
 
 **Advanced: Environment variables**
 
@@ -97,17 +67,19 @@ See [DEPENDENCY_OVERRIDES.md](DEPENDENCY_OVERRIDES.md) for the full review flow.
 COOLDOWN_DAYS=7 TARGET=greatest ./update-deps.sh
 ```
 
-**Advanced: Rush commands (for CI/automation)**
+**Advanced: update versions without installing**
 
 ```shell
-# Update with SKIP_RUSH_UPDATE=1 (doesn't run final steps automatically)
-rush repo:update-deps-mature
+SKIP_RUSH_UPDATE=1 ./update-deps.sh
 
-# Then manually run:
+# Run these after reviewing package.json changes:
 rush update --full
 rush update-autoinstaller --name rush-command-line-tools
-rush rebuild
+rush install
 ```
+
+The cdk repo also has `rush repo:update-deps-mature`, which runs the same
+script with `SKIP_RUSH_UPDATE=1`.
 
 ### Update toolchain (Node, Rush, pnpm, CDK CLI)
 
@@ -195,6 +167,20 @@ See full guide: [Digitraffic-common maintenance](https://finrail.atlassian.net/w
 rush format:package-json
 rush format:fix
 ```
+
+### Diff and deploy
+
+Run in the project directory. See the project's `package.json` for the
+available `<app>-<env>` scripts.
+
+```shell
+rushx cdk-diff-<app>-<env>
+rushx cdk-deploy-<app>-<env>
+```
+
+The scripts build the project and its workspace dependencies first if they
+changed after the last build. To only build, run `rush build:if-stale`. See
+[scripts/README.md](scripts/README.md).
 
 ## Rush commands
 

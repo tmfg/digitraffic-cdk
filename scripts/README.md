@@ -9,6 +9,14 @@
    - Diff: `../../scripts/cdk-diff-and-deploy.sh marine-test diff`
    - Deploy `../../scripts/cdk-diff-and-deploy.sh marine-test deploy`
 
+Before diff or deploy, the script runs
+[build-if-stale](../tools/repo-scripts/README.md#build-if-stale). It builds the
+project and its workspace dependencies if their sources (including `src/bin`)
+or build output changed after its last build, or if `rush install` was run
+after it.
+You can run the same check by hand with `rush build:if-stale` in the project
+directory.
+
 # Copy marine or road common config
 
 copy `copy-transport-type-config.sh.template`to `copy-transport-type-config.sh`

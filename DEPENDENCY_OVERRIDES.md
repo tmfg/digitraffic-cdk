@@ -233,51 +233,19 @@ rush rebuild
 
 ## 5. Upgrading Dependencies to Latest Versions
 
-### Understanding the difference
+Use [`./update-deps.sh`](README.md#update-dependencies-for-all-projects) for
+dependency updates. It selects versions using a 7-day cooldown. The Rush
+setting `minimum-release-age=10080` also prevents `rush update` from resolving
+too-new versions.
 
-| Command                    | What it does                                                                |
-|----------------------------|-----------------------------------------------------------------------------|
-| `rush update --full`       | Resolves dependencies based on **existing** version ranges in package.json  |
-| `rush upgrade-interactive` | **Updates package.json** files to latest versions (like `pnpm up --latest`) |
+Do not use `rush upgrade-interactive` for routine updates: it can select
+versions younger than the cooldown, after which `rush update` will fail with
+`ERR_PNPM_NO_MATURE_MATCHING_VERSION`. If a security fix must be installed
+before the cooldown expires, add an exclusion as described in
+[section 2](#2-minimum-release-age-exclusions).
 
-### ⚠️ Important: minimum-release-age is NOT honored during selection
-
-`rush upgrade-interactive` queries the npm registry directly and shows **ALL** available versions, including
-those published less than 7 days ago. The `minimum-release-age=10080` constraint from `.npmrc` is only
-enforced when `rush update` runs **after** you select versions.
-
-If you select a version that's too new:
-
-1. `rush upgrade-interactive` will update package.json
-2. The subsequent `rush update` will fail with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`
-3. You'll need to either:
-   - Revert the package.json change and select an older version
-   - Add a `minimum-release-age-exclude` entry to `.npmrc` (if it's a security patch)
-
-### How to upgrade safely
-
-```bash
-# Option 1: Interactive upgrade (rush update runs automatically after)
-./update-deps.sh
-
-# Option 2: Update package.json only, then check constraints separately
-./update-deps.sh --skip-update
-rush update --full  # This enforces minimum-release-age
-
-# Option 3: Just CDK packages
-./update-deps.sh '/^@?aws-cdk/'
-
-# Option 4: Rush command (for CI/automation)
-rush repo:update-deps-mature
-rush update --full
-```
-
-### After upgrading
-
-1. Review changes in package.json files
-2. Run `rush rebuild` to ensure everything compiles
-3. Run tests
-4. Check for new vulnerabilities: `cd common/temp && pnpm audit`
+See the root README for the update commands, post-update audit/build checks,
+and how to update versions without installing.
 
 ## 6. Review Schedule
 

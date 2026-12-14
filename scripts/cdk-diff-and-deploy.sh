@@ -48,6 +48,11 @@ requireCmd gsed brew install gnu-sed
 
 # Try to find app properties .ts -file in bin dir of working dir
 EXECUTE_DIR=$(pwd)
+
+# Build the project and its workspace dependencies if they changed after the last build
+node "${SCRIPT_DIR}/../common/scripts/build-if-stale.mjs"
+echo
+
 ALL_TS_FILES_IN_BIN=( "$EXECUTE_DIR"/src/bin/*-app.ts )
 # Take first .ts file and assume it is the app config file
 APP_TS=${ALL_TS_FILES_IN_BIN[0]}

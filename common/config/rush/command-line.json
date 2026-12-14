@@ -125,6 +125,14 @@
       "shellCommand": "node common/scripts/check-dependencies.mjs"
     },
     {
+      "name": "build:if-stale",
+      "commandKind": "global",
+      "summary": "Builds the current project and its workspace dependencies if they changed after the last build",
+      // true, so that the script can start "rush build" itself
+      "safeForSimultaneousRushProcesses": true,
+      "shellCommand": "node common/scripts/build-if-stale.mjs"
+    },
+    {
       "name": "repo:unify-deps",
       "commandKind": "global",
       "summary": "Checks if dependencies are declared correctly",

@@ -22,22 +22,11 @@ changes.
 
 ### 2. Init rush, (e.g., installs Git hooks).
 
-Install all dependencies and git hooks centrally:
-```shell
-rush install
-```
-Install command line tools with auto installer that are used in various rush command-line scripts:
-```shell
-rush update-autoinstaller --name rush-command-line-tools
-```
+Follow the Rush initialization steps in the [root README](README.md).
 
-Finally run update to make sure all dependencies are up to date:
-```shell
-rush update
-```
-
-Later on you can just run `rush update` to update dependencies when you have done
-changes to package.json or fetch update from vcs.
+Run `rush update` after changing package.json ranges or pulling dependency
+changes; it resolves dependencies within the existing ranges. To select newer
+versions, use the `update-deps.sh` workflow described in the root README.
 
 Later if you do changes to hooks, just run `rush install` again.
 
@@ -84,9 +73,10 @@ After adding a dependency, remember to commit the changes made to pnpm.lock.
 
 ## Updating all dependencies
 
-Run the script update-deps.sh. This script updates all dependencies to their
-latest patch version and compiles projects. Any compilation errors should be
-fixed before committing dependency changes.
+Use [`./update-deps.sh`](README.md#update-dependencies-for-all-projects) to
+update dependencies. The repository README documents the cooldown, filters,
+and verification steps. The script updates package versions and installs
+dependencies; it does not build projects.
 
 ## Running tests
 

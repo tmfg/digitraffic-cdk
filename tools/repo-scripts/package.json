@@ -7,9 +7,9 @@
     "build:clean": "heft build --clean",
     "build:watch": "heft build-watch --clean",
     "bundle": "rollup -c",
-    "ci:test": "echo 'No tests implemented'",
+    "ci:test": "node --test test/build-if-stale.test.mjs",
     "publish:cdk": "npm run bundle && cp dist/*.mjs ../../common/scripts/",
-    "test": "echo 'No tests implemented'"
+    "test": "node --test test/build-if-stale.test.mjs"
   },
   "dependencies": {
     "@digitraffic/common": "workspace:*",
