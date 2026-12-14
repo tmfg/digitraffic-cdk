@@ -75,6 +75,15 @@ This adds a WAF rule named `GeoBlock` to the distribution's WebACL. It blocks
 matching requests with HTTP 403. To remove the block, remove the `withGeoblock` call
 and deploy again.
 
+The same `WAF_RULES` entry can be used by many distributions (for example
+`WAF_RULES.PROD.DEFAULT`), and `withGeoblock` changes that shared entry. The block
+then applies to every distribution that uses it. To block only one distribution,
+give it its own rule in the stack file:
+
+    import { WafRules } from "../acl/waf-rules.js";
+
+    .withAclRule(WafRules.per5min(6000, 300).withGeoblock("CN"))
+
 Geoblocking does nothing for count-only rules (`WafRules.per5minCount`).
 
 `DistributionProps.geoblock` (CloudFront geo restriction) also exists, but the
