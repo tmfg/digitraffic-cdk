@@ -95,7 +95,7 @@ Check latest versions with **individual release dates**:
 
 Edit [.node-version](.node-version):
 ```
-node/24.18.1
+24.18.1
 ```
 
 **2. Rush and pnpm versions**
