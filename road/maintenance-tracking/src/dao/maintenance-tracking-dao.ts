@@ -81,18 +81,26 @@ const PS_DELETE_MAINTENANCE_TRACKINGS_OLDER_THAN_HOURS =
   new pgPromise.PreparedStatement({
     name: "PS_DELETE_MAINTENANCE_TRACKINGS_OLDER_THAN_HOURS",
     text: `
-        WITH deleted AS (
+        WITH domain_latest AS MATERIALIZED (
+            SELECT tracking_domain.name AS domain,
+                   (SELECT max(latest_tracking.created)
+                    FROM maintenance_tracking latest_tracking
+                    WHERE latest_tracking.domain = tracking_domain.name) AS latest_created
+            FROM maintenance_tracking_domain tracking_domain
+        ), deleted AS (
             DELETE
             FROM maintenance_tracking
             WHERE id IN (
                 SELECT tgt.id
                 FROM maintenance_tracking tgt
+                JOIN domain_latest ON domain_latest.domain = tgt.domain
                 WHERE tgt.end_time < (now() - $1 * INTERVAL '1 hour')
                   -- Delete only if there is no reference from later tracking to this row
                   AND NOT EXISTS(SELECT NULL FROM maintenance_tracking t WHERE t.previous_tracking_id = tgt.id)
                   -- Delete only, if there is at least one later tracking left to database. We need to leave at least one row/domain
-                  -- to get last modified date for REST API
-                  AND EXISTS(SELECT NULL FROM maintenance_tracking t WHERE t.domain = tgt.domain AND t.created > tgt.created)
+                  -- to get last modified date for REST API. Comparing to the precalculated latest created per domain is
+                  -- much cheaper than checking the existence of a later tracking for every row.
+                  AND tgt.created < domain_latest.latest_created
                 LIMIT $2
             )
             RETURNING id

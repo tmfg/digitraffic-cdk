@@ -250,6 +250,47 @@ describe(
       // Latest tracking should exist
       expect(idsAfterCleanup.includes(id4)).toBe(true);
     });
+
+    test("cleanMaintenanceTrackingData leaves latest tracking for each domain", async () => {
+      const now = new Date();
+
+      const wMId = await upsertWorkMachine(db);
+      await upsertDomain(db, "state-roads");
+      await upsertDomain(db, "paikannin-kuopio");
+
+      await insertMaintenanceTracking(db, wMId, minusMinutes(now, 60 * 3 + 1)); // old -> delete
+      await insertMaintenanceTracking(db, wMId, minusMinutes(now, 70)); // old -> delete
+      const stateRoadsLatestId = await insertMaintenanceTracking(
+        db,
+        wMId,
+        minusMinutes(now, 10),
+      ); // inside 1h -> no delete
+
+      await insertMaintenanceTracking(
+        db,
+        wMId,
+        minusMinutes(now, 60 * 3 + 2),
+        undefined,
+        "paikannin-kuopio",
+      ); // old -> delete
+      const paikanninLatestId = await insertMaintenanceTracking(
+        db,
+        wMId,
+        minusMinutes(now, 60 * 2 + 1),
+        undefined,
+        "paikannin-kuopio",
+      ); // old, but latest of the domain -> no delete
+
+      expect((await findAllTrackingIds(db)).length).toEqual(5);
+
+      const deletedCount = await cleanMaintenanceTrackingData(1);
+
+      const idsAfterCleanup = await findAllTrackingIds(db);
+      expect(deletedCount).toEqual(3);
+      expect(idsAfterCleanup.sort()).toEqual(
+        [stateRoadsLatestId, paikanninLatestId].sort(),
+      );
+    });
   }),
 );
 

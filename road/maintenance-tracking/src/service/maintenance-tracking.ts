@@ -30,7 +30,8 @@ export async function saveMaintenanceTrackingObservationData(
   return a.filter((id) => id !== undefined).length;
 }
 
-export const MAX_MAINTENANCE_TRACKINGS_TO_DELETE = 1_000_000;
+// Keeps one run well within the lambda timeout (600 s) also when the database is under load
+export const MAX_MAINTENANCE_TRACKINGS_TO_DELETE = 200_000;
 
 /**
  * @returns number of deleted maintenance trackings

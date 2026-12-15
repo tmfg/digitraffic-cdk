@@ -130,6 +130,7 @@ export function insertMaintenanceTracking(
   workMachineId: number,
   endTime: Date,
   previousTrackingId?: number,
+  domain: string = "state-roads",
 ): Promise<number> {
   return db.tx((t) => {
     return t
@@ -143,7 +144,7 @@ export function insertMaintenanceTracking(
         endTime,
         0, // direction
         false, // finished
-        "state-roads", // domain
+        domain,
         null, // contract
         null, // message_original_id
         previousTrackingId, // previous_tracking_id
