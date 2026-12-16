@@ -22,6 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: tmfg/digitraffic-${{ matrix.domain }}
+          persist-credentials: false
           fetch-depth: 2
           path: digitraffic-${{ matrix.domain }}
       - name: Install Node 24

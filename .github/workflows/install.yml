@@ -81,14 +81,21 @@ jobs:
 
     steps:
       - name: Summary
+        env:
+          COMMAND: ${{ github.event.inputs.command }}
+          APPLICATION: ${{ github.event.inputs.application }}
+          TARGET_ENV: ${{ github.event.inputs.env }}
+          REF: ${{ github.event.inputs.ref }}
+          CI_REF: ${{ github.event.inputs.config-repo-branch }}
         run: |
-          echo '### Running ${{ github.event.inputs.command }} ${{ github.event.inputs.application }} to ${{ github.event.inputs.env }}! 🚀' >> $GITHUB_STEP_SUMMARY
-          echo 'Using ref ${{ github.event.inputs.ref }}' >> $GITHUB_STEP_SUMMARY
-          echo 'Using ci ${{ github.event.inputs.config-repo-branch }}' >> $GITHUB_STEP_SUMMARY
+          echo "### Running $COMMAND $APPLICATION to $TARGET_ENV! 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "Using ref $REF" >> $GITHUB_STEP_SUMMARY
+          echo "Using ci $CI_REF" >> $GITHUB_STEP_SUMMARY
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.ref }}
+          persist-credentials: false
 
       - name: Checkout CI-repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +104,7 @@ jobs:
           ssh-key: ${{ secrets.CONFIG_REPO_SSH_KEY }}
           ref: ${{ inputs.config-repo-branch }}
           path: digitraffic-ci
+          persist-credentials: false
 
       - name: Read install config
         id: install-config
@@ -110,27 +118,35 @@ jobs:
       # installed. Strip everything up to the last "/" to get the key back.
       - name: Parse application name
         id: app
+        env:
+          APP: ${{ github.event.inputs.application }}
         run: |
-            APP="${{ github.event.inputs.application }}"
             echo "name=${APP##*/}" >> $GITHUB_OUTPUT
 
       - name: Check config exists for ${{ github.event.inputs.application }}
+        env:
+          INSTALL_CONFIG: ${{ toJSON(fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name]) }}
+          APPLICATION: ${{ github.event.inputs.application }}
         run: |
-            export INSTALL_CONFIG="${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name] }}"
             if [ "$INSTALL_CONFIG" == "" ] || [ "$INSTALL_CONFIG" == "null" ]; then
-              echo "Error: Application ${{ github.event.inputs.application }} not found in install config!"
-              echo "Error: Application ${{ github.event.inputs.application }} not found in install config!" >> $GITHUB_STEP_SUMMARY
+              echo "Error: Application $APPLICATION not found in install config!"
+              echo "Error: Application $APPLICATION not found in install config!" >> $GITHUB_STEP_SUMMARY
 
               exit 1
             fi;
 
       - name: Set environment variables for ${{ github.event.inputs.application }}
         id: environment
+        env:
+          INSTALL_CONFIG: ${{ toJSON(fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name]) }}
+          DOMAIN: ${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].domain }}
+          CONFIG_DIR: ${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].directory }}
+          STACK: ${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].stack }}
+          APPLICATION: ${{ github.event.inputs.application }}
+          GENERATE_SBOM: ${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].runGenerateSbom }}
+          SKIP_SBOM_UPLOAD: ${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].skipSbomUpload }}
+          SKIP_ENVIRONMENT_ON_STACK_NAME: ${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].skipEnvironmentOnStackName }}
         run: |
-            export INSTALL_CONFIG="${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name] }}"
-            export DOMAIN="${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].domain }}"
-            export CONFIG_DIR="${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].directory }}"
-
             # shared config.ts folder defaults to the domain, some projects (e.g.
             # digitraffic-statistics) override it via "directory" in install-config.json
             if [ "$CONFIG_DIR" == "" ]; then
@@ -139,30 +155,32 @@ jobs:
 
             # handle multiline output
             echo "install_config<<EOF" >> $GITHUB_OUTPUT
-            echo $INSTALL_CONFIG >> $GITHUB_OUTPUT
+            echo "$INSTALL_CONFIG" >> $GITHUB_OUTPUT
             echo "EOF" >> $GITHUB_OUTPUT
 
             echo "domain=$DOMAIN" >> $GITHUB_OUTPUT
-            echo "stack=${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].stack }}" >> $GITHUB_OUTPUT
+            echo "stack=$STACK" >> $GITHUB_OUTPUT
             echo "dir=$CONFIG_DIR" >> $GITHUB_OUTPUT
             # The dropdown value is already the real repo-relative path, e.g. "road/tmc".
-            echo "directory=${{ github.event.inputs.application }}" >> $GITHUB_OUTPUT
-            echo "generate_sbom=${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].runGenerateSbom }}" >> $GITHUB_OUTPUT
-            echo "skip_sbom_upload=${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].skipSbomUpload }}" >> $GITHUB_OUTPUT
-            echo "skip_environment_on_stack_name=${{ fromJson(steps.install-config.outputs.config).projects[steps.app.outputs.name].skipEnvironmentOnStackName }}" >> $GITHUB_OUTPUT
+            echo "directory=$APPLICATION" >> $GITHUB_OUTPUT
+            echo "generate_sbom=$GENERATE_SBOM" >> $GITHUB_OUTPUT
+            echo "skip_sbom_upload=$SKIP_SBOM_UPLOAD" >> $GITHUB_OUTPUT
+            echo "skip_environment_on_stack_name=$SKIP_ENVIRONMENT_ON_STACK_NAME" >> $GITHUB_OUTPUT
 
       - name: Read SBOM config
         id: sbom-config
+        env:
+          DOMAIN: ${{ steps.environment.outputs.domain }}
         run: |
-            if [ ! -f "digitraffic-ci/aws/sbom/${{ steps.environment.outputs.domain }}.json" ]; then
-              echo "Error: SBOM config for domain ${{ steps.environment.outputs.domain }} not found!"
-              echo "Error: SBOM config for domain ${{ steps.environment.outputs.domain }} not found!" >> $GITHUB_STEP_SUMMARY
+            if [ ! -f "digitraffic-ci/aws/sbom/$DOMAIN.json" ]; then
+              echo "Error: SBOM config for domain $DOMAIN not found!"
+              echo "Error: SBOM config for domain $DOMAIN not found!" >> $GITHUB_STEP_SUMMARY
 
               exit 1
             fi;
 
             echo "config<<EOF" >> $GITHUB_OUTPUT
-            cat digitraffic-ci/aws/sbom/${{ steps.environment.outputs.domain }}.json >> $GITHUB_OUTPUT
+            cat "digitraffic-ci/aws/sbom/$DOMAIN.json" >> $GITHUB_OUTPUT
             echo "EOF" >> $GITHUB_OUTPUT
 
             echo "common<<EOF" >> $GITHUB_OUTPUT
@@ -210,20 +228,23 @@ jobs:
         id: copy-config
         env:
           BIN_DIR: ${{ steps.environment.outputs.directory }}/src/bin
+          ALL_CONFIGS: ${{ steps.environment.outputs.install_config.allConfigs }}
+          CONFIG_DIR: ${{ steps.environment.outputs.dir }}
+          DIRECTORY: ${{ steps.environment.outputs.directory }}
         run: |
             mkdir -p "$BIN_DIR"
 
-            if [ "${{ steps.environment.outputs.install_config.allConfigs }}" == "true" ]; then
+            if [ "$ALL_CONFIGS" == "true" ]; then
               cp digitraffic-ci/aws/cdk/marine/config.ts $BIN_DIR/config-marine.ts 
               cp digitraffic-ci/aws/cdk/road/config.ts $BIN_DIR/config-road.ts 
               cp digitraffic-ci/aws/cdk/rail/config.ts $BIN_DIR/config-rail.ts 
               cp digitraffic-ci/aws/cdk/aviation/config.ts $BIN_DIR/config-aviation.ts 
             else
               # file might not exist, so skipping errors 
-              cp "digitraffic-ci/aws/cdk/${{ steps.environment.outputs.dir }}/config.ts" "$BIN_DIR/" || true
+              cp "digitraffic-ci/aws/cdk/$CONFIG_DIR/config.ts" "$BIN_DIR/" || true
             fi;
 
-            cp -r "digitraffic-ci/aws/cdk/${{ steps.environment.outputs.directory }}/"* "$BIN_DIR/"
+            cp -r "digitraffic-ci/aws/cdk/$DIRECTORY/"* "$BIN_DIR/"
 
       - name: Diff and deploy
         id: deploy
@@ -232,15 +253,20 @@ jobs:
           STACK: ${{ steps.environment.outputs.stack }}
           COMMAND: ${{ github.event.inputs.command }}
           SKIP_APPROVAL: ${{ github.event.inputs.skip_approval }}
+          SKIP_ENVIRONMENT_ON_STACK_NAME: ${{ steps.environment.outputs.skip_environment_on_stack_name }}
+          APP_NAME: ${{ steps.app.outputs.name }}
+          DIRECTORY: ${{ steps.environment.outputs.directory }}
+          GENERATE_SBOM: ${{ steps.environment.outputs.generate_sbom }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
         run: |
             if [ "$ENV" == "prod" ]; then export STACK_NAME=${STACK}Prod; else export STACK_NAME=${STACK}Test; fi;
  
             # skip environment suffix on stack name if configured
-            if [ "true" == "${{ steps.environment.outputs.skip_environment_on_stack_name }}" ]; then
+            if [ "true" == "$SKIP_ENVIRONMENT_ON_STACK_NAME" ]; then
                 export STACK_NAME=${STACK}
             fi;
 
-            node common/scripts/install-run-rush.js rebuild --to ${{ steps.app.outputs.name }}
+            node common/scripts/install-run-rush.js rebuild --to "$APP_NAME"
 
             # --require-approval is only accepted by deploy, not by diff
             export CDK_ARGS=""
@@ -248,13 +274,13 @@ jobs:
                 export CDK_ARGS="--require-approval never"
             fi;
 
-            cd ${{ steps.environment.outputs.directory }}
+            cd "$DIRECTORY"
             # and the run command
             node ../../common/scripts/install-run-rush-pnpm.js cdk $COMMAND $STACK_NAME $CDK_ARGS
 
-            if [ "${{ steps.environment.outputs.generate_sbom }}" == "true" ] && [ "${{ github.event.inputs.command }}" == "deploy" ]; then
+            if [ "$GENERATE_SBOM" == "true" ] && [ "$COMMAND" == "deploy" ]; then
               export IMAGE_URL=$(aws cloudformation describe-stacks \
-                --region ${{ secrets.AWS_REGION }} \
+                --region "$AWS_REGION" \
                 --stack-name $STACK_NAME \
                 --query "Stacks[0].Outputs[?OutputKey=='ImageUrl'].OutputValue" \
                 --output text)
@@ -282,7 +308,11 @@ jobs:
 
       - name: Upload SBOM
         if: github.event.inputs.command == 'deploy' && steps.environment.outputs.skip_sbom_upload != 'true'
-        run: |          
-          aws s3 cp ${{ steps.environment.outputs.directory }}/sbom.json \
-            s3://${{ fromJson(steps.sbom-config.outputs.common).bucketArn }}/${{ fromJson(steps.sbom-config.outputs.config)[github.event.inputs.env][steps.app.outputs.name] }}/${{ github.run_id }}-${{ github.sha }}.json
+        env:
+          DIRECTORY: ${{ steps.environment.outputs.directory }}
+          SBOM_BUCKET: ${{ fromJson(steps.sbom-config.outputs.common).bucketArn }}
+          SBOM_PREFIX: ${{ fromJson(steps.sbom-config.outputs.config)[github.event.inputs.env][steps.app.outputs.name] }}
+        run: |
+          aws s3 cp "$DIRECTORY/sbom.json" \
+            "s3://$SBOM_BUCKET/$SBOM_PREFIX/$GITHUB_RUN_ID-$GITHUB_SHA.json"
 

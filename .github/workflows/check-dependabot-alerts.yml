@@ -5,6 +5,9 @@ on:
     - cron: "0 5-14 * * 1-5"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   check_alerts:
     if: github.repository != 'tmfg/digitraffic-cdk'
