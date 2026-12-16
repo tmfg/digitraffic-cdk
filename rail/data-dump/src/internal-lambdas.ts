@@ -8,6 +8,7 @@ import { PolicyStatement } from "aws-cdk-lib/aws-iam";
 import type { Function as AwsFunction } from "aws-cdk-lib/aws-lambda";
 import { Code, LayerVersion, Runtime } from "aws-cdk-lib/aws-lambda";
 import type { DataDumpStack } from "./data-dump-stack.js";
+import { DataDumpEnvKeys } from "./keys.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.join(__dirname, "..");
@@ -32,12 +33,14 @@ export function create(stack: DataDumpStack): void {
     memorySize: 128,
     bucket: props.compositionDumpBucket,
     layer: depsLayer,
+    digitrafficUrl: props.digitrafficUrl,
   });
 
   const trainLambda = createDumperLambda(stack, "dump-trains", {
     memorySize: 512,
     bucket: props.trainDumpBucket,
     layer: depsLayer,
+    digitrafficUrl: props.digitrafficUrl,
   });
 
   const trainLocationLambda = createDumperLambda(
@@ -48,6 +51,7 @@ export function create(stack: DataDumpStack): void {
       bucket: props.trainLocationDumpBucket,
       layer: depsLayer,
       storageSize: Size.gibibytes(3),
+      digitrafficUrl: props.digitrafficUrl,
     },
   );
 
@@ -78,6 +82,7 @@ function createDumperLambda(
     memorySize: number;
     bucket: string;
     layer: LayerVersion;
+    digitrafficUrl: string;
     storageSize?: Size;
   },
 ): AwsFunction {
@@ -88,7 +93,10 @@ function createDumperLambda(
     .withMemorySize(config.memorySize)
     .withTimeout(Duration.seconds(900))
     .withReservedConcurrentExecutions(1)
-    .withEnvironment({ DUMP_BUCKET_NAME: config.bucket })
+    .withEnvironment({
+      [DataDumpEnvKeys.DUMP_BUCKET_NAME]: config.bucket,
+      [DataDumpEnvKeys.DIGITRAFFIC_URL]: config.digitrafficUrl,
+    })
     .withLayers(config.layer)
     .withStorageSize(config.storageSize ?? Size.gibibytes(0.5))
     .withRolePolicies(

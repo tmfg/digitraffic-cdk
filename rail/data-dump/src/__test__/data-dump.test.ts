@@ -12,6 +12,7 @@ const CONFIG: DataDumpProps = {
   compositionDumpBucket: "test-composition-bucket",
   trainDumpBucket: "test-train-bucket",
   trainLocationDumpBucket: "test-location-bucket",
+  digitrafficUrl: "https://localhost",
   alarmTopicArn: "arn:aws:sns:eu-west-1:123456789012:alarm-topic",
   warningTopicArn: "arn:aws:sns:eu-west-1:123456789012:warning-topic",
   trafficType: TrafficType.RAIL,

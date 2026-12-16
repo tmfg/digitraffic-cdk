@@ -55,7 +55,7 @@ class TestDumpCompositions(unittest.TestCase):
                     mock_date.today.return_value = pinned_today
                     mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
 
-                    with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME}):
+                    with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME, "DIGITRAFFIC_URL": "https://rata.digitraffic.fi"}):
                         # When
                         result = dump_compositions.lambda_handler(event, context)
 
@@ -100,7 +100,7 @@ class TestDumpCompositions(unittest.TestCase):
             with rm.Mocker() as m:
                 m.get(rm.ANY, json=MOCK_RESPONSE)
 
-                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME}):
+                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME, "DIGITRAFFIC_URL": "https://rata.digitraffic.fi"}):
                     # When
                     result = dump_compositions.lambda_handler(event, context)
 
@@ -166,7 +166,7 @@ class TestDumpCompositions(unittest.TestCase):
                     text="Internal Server Error",
                 )
 
-                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME}):
+                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME, "DIGITRAFFIC_URL": "https://rata.digitraffic.fi"}):
                     # When / Then
                     with self.assertRaises(requests.HTTPError):
                         dump_compositions.lambda_handler(event, context)

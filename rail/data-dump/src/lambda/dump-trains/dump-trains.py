@@ -1,6 +1,7 @@
 import json
 import datetime
 import os
+from enum import StrEnum
 
 import boto3
 import zipfile
@@ -11,6 +12,16 @@ from aws_lambda_powertools import Logger
 logger = Logger(service="data-dump-trains")
 
 HEADERS = {'Digitraffic-User': 'internal-digitraffic-data-dump'}
+
+
+class EnvKeys(StrEnum):
+    DUMP_BUCKET_NAME = 'DUMP_BUCKET_NAME'
+    DIGITRAFFIC_URL = 'DIGITRAFFIC_URL'
+
+
+def get_api_base_url() -> str:
+    return os.environ[EnvKeys.DIGITRAFFIC_URL].rstrip('/')
+
 
 def get_month_range(year: int, month: int) -> tuple[datetime.date, datetime.date]:
     """Return (first_day_of_month, first_day_of_next_month)."""
@@ -55,7 +66,7 @@ def uploadToS3(zipPath, month_start: datetime.date):
 
     logger.info('Uploading to S3', s3_file_name=s3_filename)
     s3 = boto3.client('s3')
-    bucket_name = os.environ['DUMP_BUCKET_NAME']
+    bucket_name = os.environ[EnvKeys.DUMP_BUCKET_NAME]
     s3.upload_file(zipPath, bucket_name, s3_filename)
 
 def createZipFile(start_date: datetime.date, end_date: datetime.date):
@@ -69,7 +80,7 @@ def createZipFile(start_date: datetime.date, end_date: datetime.date):
     with zipfile.ZipFile(zipPath, 'w', zipfile.ZIP_DEFLATED) as zipped_f:
 
         while start_date < end_date:
-            url = f'https://rata.digitraffic.fi/api/v1/trains/{start_date}'
+            url = f'{get_api_base_url()}/api/v1/trains/{start_date}'
             filename = f'{start_date}_trains.json'
 
             logger.info('Fetching trains', url=url, file_name=filename)

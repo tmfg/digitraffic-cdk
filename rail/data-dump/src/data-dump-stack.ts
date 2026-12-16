@@ -4,6 +4,7 @@ import type { Construct } from "constructs";
 import * as InternalLambdas from "./internal-lambdas.js";
 
 export interface DataDumpProps extends StackConfiguration {
+  readonly digitrafficUrl: string;
   readonly compositionDumpBucket: string;
   readonly trainDumpBucket: string;
   readonly trainLocationDumpBucket: string;

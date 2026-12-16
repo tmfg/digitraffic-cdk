@@ -1,5 +1,6 @@
 import json
 import os
+from enum import StrEnum
 import boto3
 import requests
 from datetime import date,timedelta
@@ -10,6 +11,16 @@ from aws_lambda_powertools import Logger
 logger = Logger(service="data-dump-train-locations")
 
 HEADERS = {'Digitraffic-User': 'internal-digitraffic-data-dump'}
+
+
+class EnvKeys(StrEnum):
+    DUMP_BUCKET_NAME = 'DUMP_BUCKET_NAME'
+    DIGITRAFFIC_URL = 'DIGITRAFFIC_URL'
+
+
+def get_api_base_url() -> str:
+    return os.environ[EnvKeys.DIGITRAFFIC_URL].rstrip('/')
+
 
 def getDictionaryValueIfKeyExists(dictionaryKey, oldJsonRow):
   if dictionaryKey in oldJsonRow.keys():
@@ -75,7 +86,7 @@ def lambda_handler(event, context):
 
 def getTrainNumbers(departureDate):
     logger.info('Fetching train numbers', departure_date=str(departureDate))
-    r = requests.get(f'https://rata.digitraffic.fi/api/v1/trains/{departureDate}', headers=HEADERS)
+    r = requests.get(f'{get_api_base_url()}/api/v1/trains/{departureDate}', headers=HEADERS)
     logger.info('Trains response', status=r.status_code, length=len(r.content))
     trains = r.json()
 
@@ -108,7 +119,7 @@ def writeTrainLocationsToFile(departureDate):
         for i, trainNumber in enumerate(trainNumbers):
             if (i + 1) % 50 == 0 or i == 0:
                 logger.info('Fetching train locations', progress=i + 1, total=total, records_so_far=recordCount)
-            trainRequest = requests.get(f'https://rata.digitraffic.fi/api/v1/train-locations/{departureDate}/{trainNumber}', headers=HEADERS)
+            trainRequest = requests.get(f'{get_api_base_url()}/api/v1/train-locations/{departureDate}/{trainNumber}', headers=HEADERS)
             trainRequest.raise_for_status()
             locations = trainRequest.json()
             for loc in locations:
@@ -149,7 +160,7 @@ def writeTrainLocationsToFile(departureDate):
 
     logger.info('Uploading to S3', s3_file_name=s3_fileName)
     s3 = boto3.client('s3')
-    bucket_name = os.environ['DUMP_BUCKET_NAME']
+    bucket_name = os.environ[EnvKeys.DUMP_BUCKET_NAME]
 
     s3.upload_file(s3_filePath, bucket_name, s3_fileName)
     s3.upload_file(s3_filePathForGeoJson, bucket_name, s3_fileNameForGeoJson)

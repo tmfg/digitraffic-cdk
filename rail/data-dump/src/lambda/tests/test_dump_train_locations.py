@@ -78,7 +78,7 @@ class TestDumpTrainLocations(unittest.TestCase):
                     mock_date.fromisoformat = date.fromisoformat
                     mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
 
-                    with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME}):
+                    with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME, "DIGITRAFFIC_URL": "https://rata.digitraffic.fi"}):
                         # When
                         result = dump_train_locations.lambda_handler(event, context)
 
@@ -117,7 +117,7 @@ class TestDumpTrainLocations(unittest.TestCase):
                 m.get(f"{API_BASE}/train-locations/2025-12-31/101", json=MOCK_LOCATIONS_101)
                 m.get(f"{API_BASE}/train-locations/2025-12-31/102", json=MOCK_LOCATIONS_102)
 
-                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME}):
+                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME, "DIGITRAFFIC_URL": "https://rata.digitraffic.fi"}):
                     # When
                     result = dump_train_locations.lambda_handler(event, context)
 
@@ -171,7 +171,7 @@ class TestDumpTrainLocations(unittest.TestCase):
                 m.get(f"{API_BASE}/train-locations/2026-03-13/101", status_code=404, text="")
                 m.get(f"{API_BASE}/train-locations/2026-03-13/102", json=MOCK_LOCATIONS_102)
 
-                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME}):
+                with patch.dict(os.environ, {"DUMP_BUCKET_NAME": BUCKET_NAME, "DIGITRAFFIC_URL": "https://rata.digitraffic.fi"}):
                     # When / Then
                     with self.assertRaises(requests.HTTPError):
                         dump_train_locations.lambda_handler(event, context)
