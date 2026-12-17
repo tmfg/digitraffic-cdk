@@ -33,9 +33,10 @@ export function createCleanMaintenanceTrackingDataLambda(
     },
   );
 
-  Scheduler.everyHour(
+  Scheduler.everyMinutes(
     stack,
-    `MaintenanceTracking-cleanMaintenanceTrackingDataEveryHour`,
+    "MaintenanceTracking-cleanMaintenanceTrackingData",
+    2,
     lambdaFunction,
   );
 
