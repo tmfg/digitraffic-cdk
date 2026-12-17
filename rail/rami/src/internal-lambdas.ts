@@ -156,8 +156,13 @@ function createDeleteOldDataLambda(
     },
   );
 
-  // cleaning every 15 minutes, otherwise rami-sm-messages will grow too big and delete will be too slow
-  Scheduler.everyMinutes(stack, "schedule-every-hour", 15, deleteOldDataLambda);
+  // cleaning every 5 minutes, otherwise rami-sm-messages will grow too big and delete will be too slow
+  Scheduler.everyMinutes(
+    stack,
+    "rami-cleaning-scheduler",
+    5,
+    deleteOldDataLambda,
+  );
 
   return deleteOldDataLambda;
 }
