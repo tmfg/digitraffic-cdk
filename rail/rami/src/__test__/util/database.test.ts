@@ -10,9 +10,12 @@ const { createPool } = vi.hoisted(() => ({
 
 vi.mock("mysql2/promise.js", () => ({ createPool }));
 
-test("uses TLS without certificate verification for the local test database", () => {
-  expect(createPool).toHaveBeenNthCalledWith(
-    1,
+test("uses TLS without certificate verification for the local test database", async () => {
+  // biome-ignore lint/complexity/useLiteralKeys: Comes from indexed property
+  process.env["DB_URI"] = "localhost";
+  await initMysqlDbConnection();
+
+  expect(createPool).toHaveBeenLastCalledWith(
     expect.objectContaining({ ssl: { rejectUnauthorized: false } }),
   );
 });

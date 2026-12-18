@@ -81,23 +81,27 @@ describe("dt-logger", () => {
     expect(logged.length).toBe(1);
 
     const loggedLine = JSON.parse(logged[0]!) as {
-      stack?: string;
+      "exception.stacktrace"?: string;
       [key: string]: unknown;
     };
     console.info(loggedLine);
 
-    if (typeof expected === "object" && "stack" in expected && expected.stack) {
-      const stack = loggedLine.stack;
+    if (
+      typeof expected === "object" &&
+      "exception.stacktrace" in expected &&
+      expected["exception.stacktrace"]
+    ) {
+      const stack = loggedLine["exception.stacktrace"];
       expect(stack).toBeDefined();
       // stack should be multiline string
       const stackLines: string[] = (stack as string).split("\n");
       expect(stackLines.length).toBeGreaterThanOrEqual(2);
-      expect(stackLines[0]).toEqual(expected.stack);
+      expect(stackLines[0]).toEqual(expected["exception.stacktrace"]);
 
       expect(stackLines[1]?.trim()?.startsWith("at ")).toBe(true);
 
-      delete loggedLine.stack;
-      delete expected.stack;
+      delete loggedLine["exception.stacktrace"];
+      delete expected["exception.stacktrace"];
     }
 
     expect(loggedLine).toMatchObject(expected);
@@ -211,7 +215,9 @@ describe("dt-logger", () => {
       },
       {
         ...EXPECTED_LOG_LINE,
-        error: "FAIL!",
+        message: `${EXPECTED_LOG_LINE.message} error_type=_OTHER`,
+        "exception.message": "FAIL!",
+        error_type: "_OTHER",
         level: "ERROR",
       },
     );
@@ -230,7 +236,9 @@ describe("dt-logger", () => {
       },
       {
         ...EXPECTED_LOG_LINE,
-        error: '{"errorMessage":"FAIL!","errorCode":123}',
+        message: `${EXPECTED_LOG_LINE.message} error_type=_OTHER`,
+        "exception.message": '{"errorMessage":"FAIL!","errorCode":123}',
+        error_type: "_OTHER",
         level: "ERROR",
       },
     );
@@ -246,7 +254,10 @@ describe("dt-logger", () => {
       },
       {
         ...EXPECTED_LOG_LINE,
-        error: "Error: FAIL!",
+        message: `${EXPECTED_LOG_LINE.message} error_type=Error`,
+        "exception.type": "Error",
+        "exception.message": "FAIL!",
+        error_type: "Error",
         level: "ERROR",
       },
     );
@@ -273,12 +284,148 @@ describe("dt-logger", () => {
       },
       {
         ...EXPECTED_LOG_LINE,
-        error:
-          "TypeError: Cannot read properties of undefined (reading 'length')",
+        message: `${EXPECTED_LOG_LINE.message} error_type=TypeError`,
+        "exception.type": "TypeError",
+        "exception.message":
+          "Cannot read properties of undefined (reading 'length')",
+        error_type: "TypeError",
         level: "ERROR",
-        stack:
+        "exception.stacktrace":
           "TypeError: Cannot read properties of undefined (reading 'length')",
       },
     );
+  });
+
+  test("error - given error type is not overwritten", () => {
+    assertError(
+      {},
+      {
+        ...LOG_LINE,
+        error: new TypeError("FAIL!"),
+        customError_type: "MqttSendFailed",
+      },
+      {
+        ...EXPECTED_LOG_LINE,
+        message: `${EXPECTED_LOG_LINE.message} error_type=MqttSendFailed`,
+        "exception.type": "TypeError",
+        "exception.message": "FAIL!",
+        error_type: "MqttSendFailed",
+        level: "ERROR",
+      },
+    );
+  });
+
+  test("warn - error type is set from error", () => {
+    assertWrite(
+      {},
+      (logger: DtLogger) => {
+        logger.warn({ ...LOG_LINE, error: new RangeError("FAIL!") });
+      },
+      {
+        ...EXPECTED_LOG_LINE,
+        message: `${EXPECTED_LOG_LINE.message} error_type=RangeError`,
+        error_type: "RangeError",
+        level: "WARN",
+      },
+    );
+  });
+
+  function logErrorLine(message: LoggableType): Record<string, unknown> {
+    const logged: string[] = [];
+    const logger = new DtLogger({
+      writeStream: new Writable({
+        write: (chunk: Buffer) => {
+          logged.push(chunk.toString());
+        },
+      }),
+    });
+
+    logger.error(message);
+
+    return JSON.parse(logged[0]!) as Record<string, unknown>;
+  }
+
+  test.each([
+    ["without error", undefined],
+    ["with null error", null],
+  ])("error - no error type or exception fields %s", (_description, error) => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, error });
+
+    expect(loggedLine).not.toHaveProperty("error_type");
+    expect(loggedLine).not.toHaveProperty(["exception.type"]);
+    expect(loggedLine).not.toHaveProperty(["exception.message"]);
+    expect(loggedLine).not.toHaveProperty(["exception.stacktrace"]);
+  });
+
+  test("error - error type is set also for an empty error", () => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, error: "" });
+
+    expect(loggedLine).toHaveProperty("error_type", "_OTHER");
+    expect(loggedLine).toHaveProperty(["exception.message"], "");
+  });
+
+  test("error - old error and stack fields are not written", () => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, error: new Error("FAIL!") });
+
+    expect(loggedLine).not.toHaveProperty("error");
+    expect(loggedLine).not.toHaveProperty("stack");
+    expect(loggedLine).toHaveProperty(["exception.stacktrace"]);
+  });
+
+  test("error - string error has no exception type", () => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, error: "FAIL!" });
+
+    expect(loggedLine).not.toHaveProperty(["exception.type"]);
+    expect(loggedLine).not.toHaveProperty(["exception.stacktrace"]);
+  });
+
+  test("error - a value that JSON cannot write is logged as a string", () => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, error: 1n });
+
+    expect(loggedLine).toHaveProperty(["exception.message"], "1n");
+    expect(loggedLine).toHaveProperty("error_type", "_OTHER");
+  });
+
+  test("error - given stack is used instead of the stack of the error", () => {
+    const loggedLine = logErrorLine({
+      ...LOG_LINE,
+      error: new Error("FAIL!"),
+      stack: "given stack",
+    });
+
+    expect(loggedLine).toHaveProperty(["exception.stacktrace"], "given stack");
+  });
+
+  test("exception fields given as custom parameters are kept when there is no error", () => {
+    const loggedLine = logErrorLine({
+      ...LOG_LINE,
+      "customException.type": "TypeError",
+      "customException.message": "fetch failed",
+    });
+
+    expect(loggedLine).toHaveProperty(["exception.type"], "TypeError");
+    expect(loggedLine).toHaveProperty(["exception.message"], "fetch failed");
+  });
+
+  test("duration is tookMs in seconds", () => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, tookMs: 1234 });
+
+    expect(loggedLine).toHaveProperty("tookMs", 1234);
+    expect(loggedLine).toHaveProperty("duration", 1.234);
+  });
+
+  test.each([
+    ["duration", { duration: 5 }],
+    ["customDuration", { customDuration: 5 }],
+  ])("given %s is not overwritten by tookMs", (_description, given) => {
+    const loggedLine = logErrorLine({ ...LOG_LINE, tookMs: 1234, ...given });
+
+    expect(loggedLine).toHaveProperty("duration", 5);
+  });
+
+  test("no duration without tookMs", () => {
+    const loggedLine = logErrorLine(LOG_LINE);
+
+    expect(loggedLine).not.toHaveProperty("duration");
   });
 });

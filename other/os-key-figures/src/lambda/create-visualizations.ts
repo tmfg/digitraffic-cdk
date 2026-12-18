@@ -24,7 +24,6 @@ const connectionOptions = createMySqlConnectionOptions({
   user: getEnvVariable("MYSQL_USERNAME"),
   password: getEnvVariable("MYSQL_PASSWORD"),
   database: getEnvVariable("MYSQL_DATABASE"),
-  tls: true,
 });
 
 // Connect on the first query so that a connection error fails the invocation

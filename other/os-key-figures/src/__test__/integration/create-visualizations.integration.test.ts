@@ -10,7 +10,7 @@ describe("Integration Tests: CreateKeyFigureVisualizations", () => {
 
   beforeAll(async () => {
     connection = await mysql.createConnection(
-      createMySqlConnectionOptions({ ...TEST_CONFIG.mysql, tls: false }),
+      createMySqlConnectionOptions(TEST_CONFIG.mysql),
     );
   });
 

@@ -74,15 +74,10 @@ and has a 7-day cooldown defined in [.npmrc](.npmrc).
    If vulnerabilities are reported in transitive dependencies, add or update overrides in
    `package.json` and/or exclusions in `.npmrc`.
 
-3. **Check if existing overrides can be removed** — existing overrides may no longer be needed if upstream dependencies
-   now pull in a safe version. Test each override by temporarily removing it, reinstalling, and re-running `pnpm audit`:
-   ```bash
-   # Remove the override from package.json, then do a fresh resolution:
-   rm -rf node_modules pnpm-lock.yaml && pnpm install
-   pnpm audit
-   ```
-   If no vulnerabilities are reported, the override is no longer needed — keep it removed. If vulnerabilities reappear,
-   restore the override. See [DEPENDENCY_OVERRIDES.md](./DEPENDENCY_OVERRIDES.md) for details.
+3. **Check if existing overrides can be removed** — check that every requested range excludes vulnerable versions,
+   or that a safe direct pin satisfies all peer ranges when upstream packages list it only as a peer. A clean
+   `pnpm audit` after removing the override is not enough on its own, because it only reflects the versions pnpm picked
+   today. See [Removing an Existing Override](./DEPENDENCY_OVERRIDES.md#removing-an-existing-override) for the steps.
 
 4. **Build and test:**
    ```bash
@@ -185,3 +180,73 @@ const lambda = FunctionBuilder.create(stack, "get-metadata")
 ```
 
 See the documentation for more information.
+
+### Errors in logs
+
+Pass the error object itself to `error`, not its message. When a log call at level INFO, WARN or ERROR is given an
+`error`, `DtLogger` writes these fields (OpenTelemetry names):
+
+| Field | Purpose and value |
+| --- | --- |
+| `error_type` | OpenTelemetry `error.type`: classifies the failure for grouping and alerting. Defaults to the name of an `Error` (e.g. `TypeError`), or `_OTHER` for other values. Can be set explicitly with `customError_type` (`WIDE_CONTEXT.ERROR_TYPE`) |
+| `exception.type` | The name of the thrown `Error`. Missing when the value is not an `Error` |
+| `exception.message` | The message of an `Error`, a string as is, other values as JSON. Values that JSON cannot write (e.g. a BigInt or a circular object) are written with Node `util.inspect` |
+| `exception.stacktrace` | The given `stack`, otherwise the stack of an `Error` |
+
+For a normal `Error`, `error_type` and `exception.type` have the same value. They differ when the failure is not an `Error`, when a custom `error_type` is supplied, or when an HTTP response status code is used as `error.type`.
+
+The fields `error` and `stack` are no longer written, use `exception.message` and `exception.stacktrace` in log
+searches and alarms instead. `error_type` will later be renamed to `error.type`, which can only be done when no
+application writes the `error` field anymore.
+
+```ts
+logger.error({ method: "Mqtt.send", error });                                 // error_type=TypeError
+logger.error({ method: "Mqtt.send", error, customError_type: "mqtt_send" });  // error_type=mqtt_send
+logger.error({ method: "Mqtt.send", error: "No RTTI data", customError_type: "rtti_not_found" });
+```
+
+### HTTP request logging
+
+`HttpLogger` (`dist/aws/runtime/logging/http-logger`) writes one info log per outbound HTTP request attempt. The
+field names follow OpenTelemetry where possible (the `custom` prefix is removed when the log is written):
+
+| Field | Value |
+| --- | --- |
+| `context` | Integration name in snake_case, e.g. `ocpi` |
+| `trace_id` | Optional id that joins the attempts and requests of one run, e.g. a correlation id |
+| `url_full`, `url_template` | The full URL, and an optional template without variable values (scheme and host removed) for aggregations |
+| `http.response.status_code` | Status code, missing when no response was received |
+| `http.client.request.duration` | Duration of the attempt in seconds |
+| `http.response.body.size` | From the `content-length` header, missing when unknown |
+| `http.request.resend_count` | 1 for the first retry, 2 for the second etc. Missing for the first attempt (OpenTelemetry: set if and only if the request was retried) |
+| `error_type` | OpenTelemetry `error.type`: classifies the failure. It is the error name (e.g. `TypeError`), `_OTHER` for non-`Error` values, or the HTTP status code when a response with status 400 or more is received (e.g. `503`). Missing on success |
+| `exception.type` | The name of the thrown `Error` when no response was received. Missing when the value is not an `Error` or the failure is an HTTP status |
+| `exception.message` | The message of the error when no response was received. The stack trace is not logged |
+| `outcome` | `success` or `error` of this attempt, the same as whether `error_type` is set |
+
+Fields without a value are left out. The outcome of a request is the outcome of its last attempt.
+
+Use it with ky through `createKyHooks` (`dist/aws/runtime/logging/http-interceptors`):
+
+```ts
+const response = await ky.get(url, {
+  hooks: createKyHooks(
+    new HttpLogger({
+      context: "ocpi",
+      url,
+      traceId: correlationId,
+      urlTemplate: url.split("?")[0],
+    }),
+  ),
+  retry: 2,
+});
+```
+
+- Every attempt is logged once, also retries: a response in `afterResponse`, an attempt that failed without a response
+  (network error, timeout) in `beforeRetry`, and the last failed attempt in `beforeError`.
+- The duration of a failed attempt ends when the request failed. Ky runs `beforeRetry` only after the retry delay, so
+  the hooks wrap `fetch` in an `init` hook to record the failure time, and the delay is not counted.
+- Create the hooks and the `HttpLogger` for each request. They keep the timer and the failure time of one request, so
+  sharing them between concurrent requests (e.g. with `ky.extend`) would mix the timings.
+
+For undici, `createLoggingInterceptor(httpLogger)` logs the status, duration and body size of a request with an undici interceptor, without the resend count.

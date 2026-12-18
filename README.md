@@ -58,6 +58,8 @@ the relevant tests. The script skips the `lib/` subtree; update
 ./check-global-overrides.sh
 ```
 
+An override can be removed only when every package that depends on the overridden package requests a range that
+excludes the vulnerable versions; a clean `rush audit` is not enough on its own.
 For the full review process, see [DEPENDENCY_OVERRIDES.md](DEPENDENCY_OVERRIDES.md).
 
 **Advanced: Environment variables**

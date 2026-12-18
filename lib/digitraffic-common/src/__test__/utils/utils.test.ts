@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { describe, expect, test } from "vitest";
 import * as ArrayUtils from "../../utils/utils.js";
 
@@ -60,5 +61,43 @@ describe("ArrayUtils", () => {
     expect([1, 2, undefined, null, 3].filter(ArrayUtils.isDefined)).toEqual([
       1, 2, 3,
     ]);
+  });
+
+  const circular: { self?: unknown } = {};
+  circular.self = circular;
+  const nullPrototypeCircular: { self?: unknown } = Object.create(null);
+  nullPrototypeCircular.self = nullPrototypeCircular;
+
+  test.each([
+    ["an object as JSON", { a: 1 }, '{"a":1}'],
+    ["a BigInt", 1n, "1n"],
+    ["a circular object", circular, "<ref *1> { self: [Circular *1] }"],
+    [
+      "a circular object without a prototype",
+      nullPrototypeCircular,
+      "<ref *1> [Object: null prototype] { self: [Circular *1] }",
+    ],
+    ["a symbol", Symbol("FAIL"), "Symbol(FAIL)"],
+    ["undefined", undefined, "undefined"],
+  ])("stringifyValue - %s", (_description, value, expected) => {
+    expect(ArrayUtils.stringifyValue(value)).toEqual(expected);
+  });
+
+  test("stringifyValue - does not call a throwing custom inspect function", () => {
+    const throwingInspect = {
+      [inspect.custom]: () => {
+        throw new Error("FAIL");
+      },
+    };
+
+    expect(
+      ArrayUtils.stringifyValue({ ...throwingInspect, value: 1n }),
+    ).toContain("value: 1n");
+    expect(
+      ArrayUtils.stringifyValue({
+        ...throwingInspect,
+        toJSON: () => undefined,
+      }),
+    ).toContain("toJSON: [Function: toJSON]");
   });
 });

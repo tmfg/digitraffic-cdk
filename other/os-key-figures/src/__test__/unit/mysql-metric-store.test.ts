@@ -23,7 +23,6 @@ describe("MySqlMetricStore", () => {
       user: "test",
       password: "test",
       database: "test",
-      tls: false,
     });
 
     expect(mysql.createConnection).not.toHaveBeenCalled();

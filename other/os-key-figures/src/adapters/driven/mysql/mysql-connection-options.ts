@@ -7,28 +7,22 @@ export interface MySqlConnectionConfig {
   readonly user: string;
   readonly password: string;
   readonly database: string;
-  /** Use TLS for Aurora. Set to false only for the local test database. */
-  readonly tls: boolean;
 }
 
 /**
- * Creates mysql2 connection options. With TLS the server certificate and host
- * name are verified against the AWS RDS CA certificates from aws-ssl-profiles.
+ * Creates mysql2 connection options. Connections always use TLS. For Aurora the
+ * server certificate and host name are verified against the AWS RDS CA
+ * certificates from aws-ssl-profiles. The local test database (localhost) uses
+ * a self-signed certificate, so its certificate is not verified.
  */
 export function createMySqlConnectionOptions(
   config: MySqlConnectionConfig,
 ): ConnectionOptions {
-  const { tls, ...connectionConfig } = config;
-
   return {
-    ...connectionConfig,
-    ...(tls
-      ? {
-          ssl: {
-            ca: awsSslProfiles.ca,
-            verifyIdentity: true,
-          },
-        }
-      : {}),
+    ...config,
+    ssl:
+      config.host === "localhost"
+        ? { rejectUnauthorized: false }
+        : { ca: awsSslProfiles.ca, verifyIdentity: true },
   };
 }

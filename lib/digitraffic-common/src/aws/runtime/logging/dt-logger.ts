@@ -1,7 +1,8 @@
 import type { Writable } from "node:stream";
-import { lowerFirst, mapKeys } from "es-toolkit";
-import { getEnvVariableOrElse } from "../../../utils/utils.js";
+import { isUndefined, lowerFirst, mapKeys, omitBy } from "es-toolkit";
+import { getEnvVariableOrElse, stringifyValue } from "../../../utils/utils.js";
 import { EnvKeys } from "../environment.js";
+import { WIDE_CONTEXT } from "./wide-context.js";
 
 /** Logging level */
 export type LOG_LEVEL = "DEBUG" | "INFO" | "WARN" | "ERROR";
@@ -57,21 +58,35 @@ export interface CustomParams {
  * @see {@link CustomParams}
  */
 export interface LoggableType extends CustomParams {
-  /** Name of the method logging the message */
+  /**
+   * Name of the method logging the message.
+   *
+   * TODO: Write the value also as OpenTelemetry `code.function.name` and later replace `method` with it.
+   * Wait until the shared OpenSearch index no longer maps `code` as a number (ATON wrote it, the index rotates every 3 months).
+   */
   method: LoggerMethodType;
   /** Message to log, optional */
   message?: string;
   /** context, optional */
   context?: string;
-  /** Duration of the operation in seconds, optional */
+  /** Duration of the operation in seconds, optional. Defaults to tookMs in seconds */
   duration?: number;
   /** Type of message, optional */
   type?: string;
-  /** Stack trace, optional */
+  /** Stack trace, optional. Written as exception.stacktrace, defaults to the stack of the error */
   stack?: string | undefined;
-  /** Amount of time some operation took in milliseconds, optional */
+  /**
+   * Amount of time some operation took in milliseconds, optional.
+   *
+   * TODO: Remove when the OpenSearch monitors and dashboards use `duration` (written from this in seconds),
+   * e.g. the AFIR lead time monitors and charts.
+   */
   tookMs?: number;
-  /** Pass error object, which will be stringified before logging */
+  /**
+   * Pass the error object itself, not its message, so that the error type and stack are logged.
+   * Written as exception.type, exception.message and exception.stacktrace, and sets error_type.
+   * For an error without an object, pass the message and set customError_type.
+   */
   error?: unknown;
 }
 
@@ -180,28 +195,27 @@ export class DtLogger {
       message.message = `${message.method} ${message.message ?? ""}`;
     }
 
-    const error = message.error
-      ? message.error instanceof Error
-        ? `${message.error.name}: ${message.error.message}`
-        : typeof message.error === "string"
-          ? message.error
-          : JSON.stringify(message.error)
-      : undefined;
+    const { error, stack, ...fields } = message;
+    const hasError = error !== undefined && error !== null;
 
-    const stack = message.stack
-      ? message.stack
-      : message.error
-        ? message.error instanceof Error
-          ? message.error.stack
-          : undefined
-        : undefined;
+    // A given error type is kept, otherwise it is taken from the error
+    const errorTypeKey = WIDE_CONTEXT.ERROR_TYPE;
+    const loggable: LoggableType =
+      hasError && fields[errorTypeKey] === undefined
+        ? { ...fields, [errorTypeKey]: errorTypeOf(error) }
+        : fields;
 
-    const messageFields = removePrefix("custom", message);
+    const messageFields = removePrefix("custom", loggable);
+    if (
+      messageFields.duration === undefined &&
+      typeof messageFields.tookMs === "number"
+    ) {
+      messageFields.duration = tookMsToDuration(messageFields.tookMs);
+    }
     messageFields.message = this.appendMessageFieldsToMessage(messageFields);
     const logMessage = {
       ...messageFields,
-      error,
-      stack,
+      ...exceptionFieldsOf(hasError ? error : undefined, stack),
       app: this.appName,
       lambdaName: this.lambdaName,
       runtime: this.runtime,
@@ -216,7 +230,7 @@ export class DtLogger {
       // Remove fields not logged in message field
       .filter(([key]) => {
         return (
-          !["message", "level", "method", "stack", "error"].includes(key) &&
+          !["message", "level", "method"].includes(key) &&
           !(message.message ?? "").includes(`${key}=`)
         );
       })
@@ -227,6 +241,59 @@ export class DtLogger {
       fielValuePairs ? ` ${fielValuePairs}` : ""
     }`;
   }
+}
+
+/**
+ * OpenTelemetry uses seconds for durations.
+ */
+function tookMsToDuration(tookMs: number): number {
+  return tookMs / 1000;
+}
+
+/**
+ * OpenTelemetry error.type: the name of an Error, otherwise the OpenTelemetry fallback "_OTHER",
+ * so that the values stay few.
+ */
+export function errorTypeOf(error: unknown): string {
+  return error instanceof Error ? error.name : "_OTHER";
+}
+
+/**
+ * OpenTelemetry exception.type: the name of an Error, undefined for other values.
+ */
+export function exceptionTypeOf(error: unknown): string | undefined {
+  return error instanceof Error ? error.name : undefined;
+}
+
+/**
+ * OpenTelemetry exception.message: the message of an Error, a string as is, other values as JSON or util.inspect.
+ */
+export function exceptionMessageOf(error: unknown): string | undefined {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return typeof error === "string" || error === undefined
+    ? error
+    : stringifyValue(error);
+}
+
+/**
+ * OpenTelemetry exception.type, exception.message and exception.stacktrace. Fields without a value are
+ * left out, so that they do not hide the same fields given as custom parameters (e.g. by HttpLogger).
+ */
+function exceptionFieldsOf(
+  error: unknown,
+  stack: string | undefined,
+): Record<string, string> {
+  return omitBy(
+    {
+      "exception.type": exceptionTypeOf(error),
+      "exception.message": exceptionMessageOf(error),
+      "exception.stacktrace":
+        stack || (error instanceof Error ? error.stack : undefined),
+    },
+    isUndefined,
+  ) as Record<string, string>;
 }
 
 /**

@@ -5,7 +5,7 @@ import { MediaType } from "../../aws/types/mediatypes.js";
 import { decodeBase64ToUtf8 } from "../../utils/base64.js";
 
 // About 18 MB will be compressed to 2 MB
-export const TEST_BIG_JSON = {
+const TEST_BIG_JSON = {
   items: Array.from({ length: 10 }, (_, i) => ({
     id: i,
     name: `Item ${i}`,
@@ -191,7 +191,7 @@ describe("lambda-response", () => {
     );
   });
 
-  test("notImplemented", () => {
+  test("unauthorized", () => {
     const response = LambdaProxyResponseBuilder.unauthorized();
 
     assertContent(
@@ -272,5 +272,22 @@ describe("lambda-response", () => {
       false,
       true,
     );
+  });
+
+  test("okText - ETag header is strong and follows the body", () => {
+    const etagFor = (body: string): unknown => {
+      const { ETag } =
+        LambdaProxyResponseBuilder.create()
+          .withBody(body)
+          .withContentType(MediaType.TEXT_PLAIN)
+          .build().headers ?? {};
+      return ETag;
+    };
+    const body = "hello";
+    const etag = etagFor(body);
+
+    expect(etag).toMatch(/^"[^"]+"$/);
+    expect(etagFor(body)).toEqual(etag);
+    expect(etagFor("world")).not.toEqual(etag);
   });
 });

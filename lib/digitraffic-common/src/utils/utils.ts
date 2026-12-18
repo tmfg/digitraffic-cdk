@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { forIn, isObject } from "es-toolkit/compat";
 import { EnvKeys } from "../aws/runtime/environment.js";
 import type { Either } from "../types/either.js";
@@ -173,6 +174,23 @@ export function getErrorMessage(maybeError: unknown): string {
     return `${maybeError.name}: ${maybeError.message}`;
   }
   return String(maybeError);
+}
+
+/**
+ * Converts the value to a string as JSON. JSON.stringify throws e.g. for a BigInt or a circular object
+ * and returns undefined e.g. for a symbol, so these fall back to util.inspect. Custom inspect functions
+ * are not called, because they could throw.
+ */
+export function stringifyValue(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? inspectValue(value);
+  } catch {
+    return inspectValue(value);
+  }
+}
+
+function inspectValue(value: unknown): string {
+  return inspect(value, { customInspect: false });
 }
 
 /**

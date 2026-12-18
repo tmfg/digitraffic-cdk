@@ -9,7 +9,21 @@ export interface LeadTimeLogging {
   readonly extraFields?: CustomParams;
 }
 
-export type LeadTimeType = "lead-time" | "process-time" | "mqtt-time";
+/**
+ * - lead_time: from the source system's update time to processing the update
+ * - process_time: from receiving the update to processing it
+ * - mqtt_time: from the source system's update time to publishing the update to MQTT
+ * - cpo_delay: from the source system's update time to receiving the update
+ * - mqtt_queue_time: from sending updates to the MQTT queue to publishing them to MQTT
+ *
+ * Underscores are used instead of hyphens, as OpenSearch splits text fields into words at hyphens.
+ */
+export type LeadTimeType =
+  | "lead_time"
+  | "process_time"
+  | "mqtt_time"
+  | "cpo_delay"
+  | "mqtt_queue_time";
 
 export function logLeadTime(
   name: LeadTimeType,
@@ -26,6 +40,8 @@ export function logLeadTime(
       customLeadTime: true,
       customName: name,
       customTarget: target,
+      // TODO: Pass duration in seconds instead once the OpenSearch monitors and dashboards use duration
+      // (DtLogger writes it from tookMs).
       tookMs,
     });
   } catch (error) {
@@ -43,10 +59,10 @@ function isSafe(value?: number): value is number {
 
 export function logLeadTimes(ptl: LeadTimeLogging): void {
   if (isSafe(ptl.leadTimeMs)) {
-    logLeadTime("lead-time", ptl.target, ptl.leadTimeMs, ptl.extraFields);
+    logLeadTime("lead_time", ptl.target, ptl.leadTimeMs, ptl.extraFields);
   }
 
   if (isSafe(ptl.processTimeMs)) {
-    logLeadTime("process-time", ptl.target, ptl.processTimeMs, ptl.extraFields);
+    logLeadTime("process_time", ptl.target, ptl.processTimeMs, ptl.extraFields);
   }
 }

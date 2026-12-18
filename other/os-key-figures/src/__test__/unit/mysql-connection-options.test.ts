@@ -2,17 +2,16 @@ import { describe, expect, test } from "vitest";
 import { createMySqlConnectionOptions } from "../../adapters/driven/mysql/mysql-connection-options.js";
 
 const connectionConfig = {
-  host: "localhost",
   user: "test",
   password: "test",
   database: "test",
 };
 
 describe("createMySqlConnectionOptions", () => {
-  test("enables CA and hostname verification when TLS is required", () => {
+  test("verifies the AWS RDS CA and host name for remote databases", () => {
     const options = createMySqlConnectionOptions({
       ...connectionConfig,
-      tls: true,
+      host: "db.example.com",
     });
 
     expect(options.ssl).toMatchObject({
@@ -21,12 +20,12 @@ describe("createMySqlConnectionOptions", () => {
     });
   });
 
-  test("does not enable TLS for local integration tests", () => {
+  test("uses TLS without certificate verification for the local test database", () => {
     const options = createMySqlConnectionOptions({
       ...connectionConfig,
-      tls: false,
+      host: "localhost",
     });
 
-    expect(options.ssl).toBeUndefined();
+    expect(options.ssl).toEqual({ rejectUnauthorized: false });
   });
 });

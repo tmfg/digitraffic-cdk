@@ -8,7 +8,7 @@ import {
   TEST_MESSAGE,
   TEST_TIMESTAMP,
   TEST_TIMESTAMP_STR,
-} from "./lambda-response.test.js";
+} from "./lambda-response-test-data.js";
 
 describe("lambda-response", () => {
   function assertJson<T>(
@@ -132,5 +132,17 @@ describe("lambda-response", () => {
       .build();
 
     assertJson(response, TEST_JSON, 200, TEST_FILENAME);
+  });
+
+  test("Builder - okText - etag is strong and follows the body", () => {
+    const response = LambdaResponseBuilder.create(TEST_MESSAGE).build();
+    const sameBody = LambdaResponseBuilder.create(TEST_MESSAGE).build();
+    const changedBody = LambdaResponseBuilder.create(
+      `${TEST_MESSAGE}!`,
+    ).build();
+
+    expect(response.etag).toMatch(/^"[^"]+"$/);
+    expect(sameBody.etag).toEqual(response.etag);
+    expect(changedBody.etag).not.toEqual(response.etag);
   });
 });

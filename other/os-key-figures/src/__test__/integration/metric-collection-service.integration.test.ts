@@ -22,6 +22,7 @@ import {
   expect,
   test,
 } from "vitest";
+import { createMySqlConnectionOptions } from "../../adapters/driven/mysql/mysql-connection-options.js";
 import { MySqlMetricStore } from "../../adapters/driven/mysql/mysql-metric-store.js";
 import type { OpenSearchClient } from "../../adapters/driven/opensearch/opensearch-metric-source.js";
 import { OpenSearchMetricSource } from "../../adapters/driven/opensearch/opensearch-metric-source.js";
@@ -59,13 +60,9 @@ describe("Integration Tests: MetricCollectionService.collectAndPersist", () => {
     await createTestIndex();
 
     // Set up MySQL connection for verification
-    mysqlConnection = mysql.createConnection({
-      host: TEST_CONFIG.mysql.host,
-      port: TEST_CONFIG.mysql.port,
-      user: TEST_CONFIG.mysql.user,
-      password: TEST_CONFIG.mysql.password,
-      database: TEST_CONFIG.mysql.database,
-    });
+    mysqlConnection = mysql.createConnection(
+      createMySqlConnectionOptions(TEST_CONFIG.mysql),
+    );
 
     // Create metric store
     metricStore = new MySqlMetricStore({
@@ -74,9 +71,6 @@ describe("Integration Tests: MetricCollectionService.collectAndPersist", () => {
       user: TEST_CONFIG.mysql.user,
       password: TEST_CONFIG.mysql.password,
       database: TEST_CONFIG.mysql.database,
-      // The local Docker MySQL has no certificate signed by the AWS RDS CA.
-      // The Lambdas use TLS (see handler-config.ts and create-visualizations.ts).
-      tls: false,
     });
   }, 60000);
 

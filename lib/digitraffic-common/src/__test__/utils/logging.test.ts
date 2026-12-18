@@ -20,7 +20,7 @@ const TEST_METHODNAME = "test.logException";
 
 describe("logging-test", () => {
   function assertLogError(
-    error: Error | string,
+    error: unknown,
     expected: ErrorLogLine,
     includeStack: boolean = false,
   ): void {
@@ -48,12 +48,14 @@ describe("logging-test", () => {
 
     expect(logged.length).toBe(1);
 
-    const loggedLine = JSON.parse(logged[0]!) as unknown as ErrorLogLine;
+    const loggedLine = JSON.parse(logged[0]!) as unknown as ErrorLogLine & {
+      "exception.stacktrace"?: string;
+    };
     console.info(loggedLine);
 
     if (expected.stack) {
-      const stack = loggedLine.stack;
-      delete loggedLine.stack;
+      const stack = loggedLine["exception.stacktrace"];
+      delete loggedLine["exception.stacktrace"];
       delete expected.stack;
 
       expect(stack).toBeDefined();
@@ -98,6 +100,15 @@ describe("logging-test", () => {
       },
       true,
     );
+  });
+
+  test("log error - a value that JSON cannot write", () => {
+    assertLogError(1n, {
+      type: "Error",
+      method: TEST_METHODNAME,
+      message: `${TEST_METHODNAME} error=1n type=Error`,
+      level: "ERROR",
+    });
   });
 
   test("truncateEnd - not truncated as would be longer", () => {

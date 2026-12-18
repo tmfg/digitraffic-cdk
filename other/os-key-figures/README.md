@@ -140,8 +140,8 @@ Configuration is loaded from environment variables in `handler-config.ts`
 Both Lambdas connect to Aurora MySQL with `mysql2` over TLS. The connection
 options are created in `src/adapters/driven/mysql/mysql-connection-options.ts`.
 The server certificate and host name are verified against the AWS RDS CA
-certificates in the `aws-ssl-profiles` package. TLS is turned off only for the
-local test database.
+certificates in the `aws-ssl-profiles` package. The local test database
+(`localhost`) also uses TLS, but its self-signed certificate is not verified.
 
 ---
 

@@ -42,6 +42,13 @@ inline comment with the CVE/GHSA reference and reason. They look like this:
 }
 ```
 
+### Accepted audit findings
+
+- `glob` 7.2.3 (GHSA-c6wh-w8c3-cv3g, moderate): comes from jest's coverage tooling (`@rushstack/heft-jest-plugin` →
+  `babel-plugin-istanbul` → `test-exclude`), used only by `rail/data-dump` tests. There is no fixed 7.x release and
+  `test-exclude` depends on the 7.x API, so an override to 14.x would break it. Accepted on 2026-12-18 until
+  `rail/data-dump` moves from jest to vitest.
+
 ## 2. Minimum Release Age Exclusions
 
 ### Purpose
@@ -92,13 +99,27 @@ minimum-release-age-exclude[]=package@2.0.0
 
 ## 3. How to Check If Overrides/Exclusions Can Be Removed
 
+An override can be removed only when every package that depends on the overridden package requests a range that
+excludes the versions the override covers. A clean `rush audit` or a successful `rush update --full` is not enough on
+its own: they only check the versions pnpm picked today, and a range like `^14.0.3` still allows a vulnerable 14.0.4 to
+be picked later.
+
+Ranges in `peerDependencies` count too. A peer range can be ignored only when every Rush project that uses the package
+with that peer depends on the overridden package directly with a safe version, because pnpm gives peers the project's
+own copy. A direct dependency in one project does not cover the other projects. A direct dependency never helps when a
+package lists the overridden package in `dependencies` or `optionalDependencies`, because pnpm can still install a
+separate, vulnerable copy for that package.
+
 ### Quick check with helper script
 
 ```bash
 ./check-global-overrides.sh
 ```
 
-This compares override target versions against the lockfile to show which overrides are still actively pinning packages.
+For each override this lists the depending packages whose requested range (`dependencies`, `optionalDependencies` or
+`peerDependencies`, read from the npm registry) still allows a version the override covers. Overrides with no such
+package are reported as removable. It needs `rush install` to have been run and network access to the npm registry.
+The peer exception above is not applied by the script; check it by hand.
 
 ### Step 1: Check if upstream dependencies have updated
 
@@ -119,15 +140,16 @@ If the package is older than 7 days, the `minimum-release-age-exclude` entry can
 
 ### Step 3: Test removal of an override
 
+Only for overrides that pass the range check above.
+
 1. Comment out the override in `common/config/rush/pnpm-config.json`
 2. Comment out the corresponding exclusion in `common/config/rush/.npmrc`
 3. Run:
    ```bash
    rush update --full
    ```
-4. If successful, the override is no longer needed
-5. If it fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`, the exclusion is still needed
-6. Run `rush rebuild` and tests to ensure nothing breaks
+4. If it fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`, the exclusion is still needed
+5. Run `rush audit`, `rush rebuild` and tests to ensure nothing breaks
 
 ### Step 4: Check for new vulnerabilities
 
@@ -161,7 +183,10 @@ c. **Check npm for latest**:
    npm view <package> versions --json | jq '.[-10:]'
    ```
 
-d. **Try removing the override**:
+d. **Check the requested ranges** of every package that depends on it (`./check-global-overrides.sh`, or
+   `pnpm view <parent>@<version> --json`). If any range still allows a covered version, keep the override.
+
+e. **Try removing the override** (only if step d passed):
    1. Comment out the line in `pnpm-config.json`
    2. Run: `rush update --full`
    3. Run: `rush audit`
@@ -169,6 +194,8 @@ d. **Try removing the override**:
    5. If no vulnerabilities appear and build succeeds, the override can be removed
 
 ### Step 6: Bulk testing (advanced)
+
+Only for overrides that pass the range check above.
 
 ```bash
 # 1. Create a backup
@@ -254,7 +281,7 @@ and how to update versions without installing.
   ```bash
   grep -n "remove after" common/config/rush/.npmrc
   ```
-- Run `./check-global-overrides.sh` to see which overrides are still actively pinning packages
+- Run `./check-global-overrides.sh` to see which overrides depending packages still need
 
 ---
 

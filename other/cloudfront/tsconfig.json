@@ -9,7 +9,6 @@
     "inlineSourceMap": false,
     "inlineSources": false,
     "strictPropertyInitialization": false,
-    "preserveSymlinks": true,
     "allowJs": true,
     "checkJs": true
   }

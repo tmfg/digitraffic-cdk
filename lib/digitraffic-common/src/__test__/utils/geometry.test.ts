@@ -27,7 +27,7 @@ describe("CommonGeometryTest", () => {
     );
   });
 
-  test("distanceBetweenWGS84PointsInKm", () => {
+  test("distanceBetweenWGS84PointsInM", () => {
     Asserter.assertToBeCloseTo(
       Geometry.distanceBetweenPositionsInM(
         [TAMPERE_WGS84_X, TAMPERE_WGS84_Y],

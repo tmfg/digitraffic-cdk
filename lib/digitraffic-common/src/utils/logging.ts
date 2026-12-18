@@ -1,5 +1,5 @@
 import { DtLogger } from "../aws/runtime/logging/dt-logger.js";
-import { getEnvVariableOrElse } from "./utils.js";
+import { getEnvVariableOrElse, stringifyValue } from "./utils.js";
 
 const functionName = getEnvVariableOrElse("AWS_LAMBDA_FUNCTION_NAME", "test");
 
@@ -54,7 +54,7 @@ export function logException(
       ? error.message
       : typeof error === "string"
         ? error
-        : JSON.stringify(error);
+        : stringifyValue(error);
 
   const stack =
     error instanceof Error && includeStack ? error.stack : undefined;

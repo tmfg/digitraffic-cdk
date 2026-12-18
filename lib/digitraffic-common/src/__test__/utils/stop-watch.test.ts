@@ -64,38 +64,6 @@ describe("stop-watch.test.ts", () => {
     sw.logTasks("StopWatchTest.periods");
   });
 
-  test("StopWatch task with periods", async () => {
-    const sw = StopWatch.createStarted();
-    // period 1
-    sw.start("task1");
-    expect(sw.getTask("task1")?.isRunning).toEqual(true);
-    expect(sw.getTask("task1")?.periods.length).toEqual(1);
-    await sleepMs(50);
-    // period 2
-    sw.start("task1");
-    expect(sw.getTask("task1")?.isRunning).toEqual(true);
-    expect(sw.getTask("task1")?.periods.length).toEqual(2);
-    await sleepMs(100);
-    sw.stop("task1");
-
-    expect(sw.getTask("task1")?.isRunning).toEqual(false);
-    expect(sw.getTask("task1")?.periods.length).toEqual(2);
-    expect(sw.getTask("task1")?.periods[0]?.duration).toBeGreaterThanOrEqual(
-      45,
-    );
-    expect(sw.getTask("task1")?.periods[0]?.duration).toBeLessThan(60);
-    expect(sw.getTask("task1")?.periods[1]?.duration).toBeGreaterThanOrEqual(
-      95,
-    );
-    expect(sw.getTask("task1")?.periods[1]?.duration).toBeLessThan(110);
-
-    expect(sw.getTask("task1")?.totalDuration).toBeGreaterThanOrEqual(145);
-    expect(sw.getTask("task1")?.totalDuration).toBeLessThan(160);
-    expect(sw.getDuration("task1")).toEqual(sw.getTask("task1")?.totalDuration);
-
-    sw.logTasks("StopWatchTest.periods");
-  });
-
   test("StopWatch task not stopped", async () => {
     const sw = StopWatch.createStarted();
     await sleepMs(50);

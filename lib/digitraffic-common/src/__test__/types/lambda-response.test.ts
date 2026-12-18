@@ -4,17 +4,12 @@ import {
   LambdaResponseBuilder,
 } from "../../aws/types/lambda-response.js";
 import { decodeBase64ToUtf8 } from "../../utils/base64.js";
-
-export const TEST_MESSAGE = "HELLO";
-export const TEST_COUNT = 12;
-export const TEST_FILENAME = "file.txt";
-export const TEST_TIMESTAMP = new Date();
-export const TEST_TIMESTAMP_STR = TEST_TIMESTAMP.toISOString();
-
-export const TEST_JSON = {
-  message: TEST_MESSAGE,
-  count: TEST_COUNT,
-};
+import {
+  TEST_FILENAME,
+  TEST_JSON,
+  TEST_MESSAGE,
+  TEST_TIMESTAMP,
+} from "./lambda-response-test-data.js";
 
 describe("lambda-response", () => {
   function assertJson<T>(

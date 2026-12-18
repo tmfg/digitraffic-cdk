@@ -16,13 +16,13 @@ describe("lead-time-logging", () => {
       .spyOn(logger, "error")
       .mockImplementation(() => undefined);
 
-    logLeadTime("lead-time", "test-target", 123);
+    logLeadTime("lead_time", "test-target", 123);
 
     expect(infoSpy).toHaveBeenCalledTimes(1);
     expect(infoSpy).toHaveBeenCalledWith({
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "lead-time",
+      customName: "lead_time",
       customTarget: "test-target",
       tookMs: 123,
     });
@@ -34,7 +34,7 @@ describe("lead-time-logging", () => {
       .spyOn(logger, "info")
       .mockImplementation(() => undefined);
 
-    logLeadTime("mqtt-time", "mqtt", 88, {
+    logLeadTime("mqtt_time", "mqtt", 88, {
       customSource: "mqtt",
       customRetriesCount: 2,
     });
@@ -43,7 +43,7 @@ describe("lead-time-logging", () => {
     expect(infoSpy).toHaveBeenCalledWith({
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "mqtt-time",
+      customName: "mqtt_time",
       customTarget: "mqtt",
       tookMs: 88,
       customSource: "mqtt",
@@ -60,7 +60,7 @@ describe("lead-time-logging", () => {
       .spyOn(logger, "error")
       .mockImplementation(() => undefined);
 
-    logLeadTime("process-time", "target", 10);
+    logLeadTime("process_time", "target", 10);
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(errorSpy).toHaveBeenCalledWith({
@@ -70,7 +70,7 @@ describe("lead-time-logging", () => {
     });
   });
 
-  test("logLeadTimes logs only lead-time when only leadTimeMs is safe", () => {
+  test("logLeadTimes logs only lead_time when only leadTimeMs is safe", () => {
     const infoSpy = vi
       .spyOn(logger, "info")
       .mockImplementation(() => undefined);
@@ -81,13 +81,13 @@ describe("lead-time-logging", () => {
     expect(infoSpy).toHaveBeenNthCalledWith(1, {
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "lead-time",
+      customName: "lead_time",
       customTarget: "x",
       tookMs: 10,
     });
   });
 
-  test("logLeadTimes logs only process-time when only processTimeMs is safe", () => {
+  test("logLeadTimes logs only process_time when only processTimeMs is safe", () => {
     const infoSpy = vi
       .spyOn(logger, "info")
       .mockImplementation(() => undefined);
@@ -98,7 +98,7 @@ describe("lead-time-logging", () => {
     expect(infoSpy).toHaveBeenNthCalledWith(1, {
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "process-time",
+      customName: "process_time",
       customTarget: "x",
       tookMs: 20,
     });
@@ -121,7 +121,7 @@ describe("lead-time-logging", () => {
     expect(infoSpy).toHaveBeenNthCalledWith(1, {
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "lead-time",
+      customName: "lead_time",
       customTarget: "device",
       tookMs: 11,
       customSource: "mqtt",
@@ -130,7 +130,7 @@ describe("lead-time-logging", () => {
     expect(infoSpy).toHaveBeenNthCalledWith(2, {
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "process-time",
+      customName: "process_time",
       customTarget: "device",
       tookMs: 22,
       customSource: "mqtt",
@@ -169,7 +169,7 @@ describe("lead-time-logging", () => {
     expect(infoSpy).toHaveBeenNthCalledWith(1, {
       method: "LeadTimeLogging.logLeadTime",
       customLeadTime: true,
-      customName: "lead-time",
+      customName: "lead_time",
       customTarget: "x",
       tookMs: -5,
     });

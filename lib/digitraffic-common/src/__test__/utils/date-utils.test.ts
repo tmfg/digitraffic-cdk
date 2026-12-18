@@ -20,7 +20,7 @@ describe("CommonDateUtilsTest", () => {
     expect(CommonDateUtils.countDiffMs(start, end)).toEqual(1234);
   });
 
-  test("countDiffMs", () => {
+  test("countDiffInSeconds", () => {
     const start = new Date();
     const end = new Date(start.getTime() + 1234 * 1000);
     expect(CommonDateUtils.countDiffInSeconds(start, end)).toEqual(1234);

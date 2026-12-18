@@ -1,4 +1,4 @@
-import etag from "etag";
+import { etag } from "etag";
 import { encodeUtf8ToBase64 } from "../../utils/base64.js";
 import { truncateMiddle } from "../../utils/logging.js";
 import { StopWatch } from "../../utils/stop-watch.js";

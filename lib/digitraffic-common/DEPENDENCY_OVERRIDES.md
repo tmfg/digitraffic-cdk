@@ -19,11 +19,13 @@ already-safe versions unchanged.
 
 ### Current Overrides
 
-- `fast-uri@<3.1.9` → `3.1.9`: Fix URI parsing flaws (CVE-2026-76172, CVE-2026-75975, CVE-2026-75899, CVE-2026-75931, fixed in 3.1.6), the 3.1.7/3.1.8 follow-ons (CVE-2026-84292, CVE-2026-84394, CVE-2026-86472) and the 3.1.9 follow-ons (CVE-2026-110095, CVE-2026-110180, CVE-2026-110306, CVE-2026-110725)
-- `minimatch@>=10.0.0 <11.0.1` → `11.0.1`: Fix denial of service through globparts amplification (GHSA-g3hv-75wg-m249)
-- `brace-expansion@<5.0.12` → `5.0.12`: Fix uncontrolled recursion / quadratic expansion DoS (CVE-2026-102276, CVE-2026-102277, CVE-2026-102278). Transitive via `minimatch`/`glob`
-- `source-map-js@<1.2.2` → `1.2.2`: Fix event-loop DoS through indexed source maps (CVE-2026-93749). Transitive via `postcss`, `@vue/compiler-*` and `magicast` (vitest coverage tooling)
-- `vite@<8.3.6` → `8.3.6`: Fix launch-editor and dev-server file-serving issues (CVE-2026-112942, CVE-2026-112943, CVE-2026-112944, CVE-2026-112945, CVE-2026-112946, fixed in 8.1.6; pin moved to 8.3.5 on 2026-11-06 and to 8.3.6 on 2026-11-13). Transitive via `vitest` (requests `^6 || ^7 || ^8`)
+- `fast-uri@<3.1.9` → `3.1.9`: Fix URI parsing flaws (CVE-2026-76172, CVE-2026-75975, CVE-2026-75899, CVE-2026-75931, fixed in 3.1.6), the 3.1.7/3.1.8 follow-ons (CVE-2026-84292, CVE-2026-84394, CVE-2026-86472) and the 3.1.9 follow-ons (CVE-2026-110095, CVE-2026-110180, CVE-2026-110306, CVE-2026-110725). Transitive via `ajv` (requests `^3.0.1`)
+- `glob@>=14.0.0 <14.0.6` → `14.0.6`: Fix missing brace expansion limit in `ignore` patterns (CVE-2026-137196). Transitive via `rimraf` (requests `^14.0.3`). Starts from 14.0.0 because no dependency requests an older major
+- `minimatch@>=10.0.0 <11.0.12` → `11.0.12`: Fix denial of service through globparts amplification (GHSA-g3hv-75wg-m249, fixed in 11.0.1), slow compile of long wildcard patterns (CVE-2026-140008, fixed in 11.0.7), `minimatch.escape()` output not matching the literal input (CVE-2026-140006), memory exhaustion through the global pattern cache (CVE-2026-140007) and the `__proto__` key bypassing the pattern cache size limit (GHSA-3924-r96c-gp9w, CVE-2026-141514, fixed in 11.0.10). Pin moved from 11.0.1 to 11.0.8 on 2026-12-02 and to 11.0.12 on 2026-12-18. Transitive via `@typescript-eslint/typescript-estree` (`madge`, requests `^11.0.1`) and `glob` (`rimraf`, requests `^11.0.8`). Starts from 10.0.0 because no dependency requests an older major
+- `semver@>=7.0.0 <7.8.6` → `7.8.6`: Fix regular expression denial of service in range parsing (GHSA-rfgr-cjwv-66j6, CVE-2026-137201). Transitive via `@rushstack/heft` → `@rushstack/node-core-library` (requests `~7.7.4`). Starts from 7.0.0 because no dependency requests an older major
+- `source-map-js@<1.2.2` → `1.2.2`: Fix event-loop DoS through indexed source maps (CVE-2026-93749). Transitive via `magicast` (vitest coverage tooling, requests `^1.2.1`); `postcss` and `@vue/compiler-*` already request a patched version
+
+The `brace-expansion` and `vite` overrides were removed on 2026-12-18. `minimatch` 11.0.12 requests `brace-expansion` `^5.0.12`. `vite` is now a direct devDependency pinned to a safe version, and `vitest` and `@vitest/mocker` list it only in `peerDependencies`.
 
 ### Adding a New Override
 
@@ -50,24 +52,35 @@ When `pnpm audit` reports a vulnerability in a transitive dependency:
 
 ### Removing an Existing Override
 
-An override can be removed when upstream direct dependencies have been updated to require
-a safe transitive version on their own.
+An override can be removed only when every package that depends on the overridden package
+requests a range that excludes the vulnerable versions. There is one exception: if every
+package lists it only in `peerDependencies`, a direct dependency pinned to a safe version is
+enough, because pnpm uses the project's own copy for peers. A direct pin does not help when a
+package lists it in `dependencies` or `optionalDependencies`, because pnpm can still install a
+separate, vulnerable copy for that package. A clean `pnpm audit` is not enough on its
+own: it only checks the versions pnpm picked today, and a range like `^14.0.3` still allows a
+vulnerable 14.0.4 to be picked later.
 
 > ⚠️ Do **not** run `pnpm up --latest` as part of this check — that updates everything and
 > masks whether the override itself was still needed. Use `pnpm install` to test with
 > the existing dependency tree.
 
-1. Remove the override entry from `package.json`.
-2. Do a fresh resolution and audit — the lockfile was generated with the override in
+1. Find every package that depends on the overridden package in `pnpm-lock.yaml` and look up
+   the range it requests in `dependencies`, `optionalDependencies` and `peerDependencies`
+   (`pnpm view <parent>@<version> --json`). If any range still allows a vulnerable version,
+   keep the override and stop here, unless the peer-only exception above applies and the
+   project's direct dependency is pinned to a safe version.
+2. Remove the override entry from `package.json`.
+3. Do a fresh resolution and audit — the lockfile was generated with the override in
    place (so it already has the safe version); keeping it would not reveal whether pnpm
    would still resolve to a vulnerable version on its own:
    ```bash
    rm -rf node_modules pnpm-lock.yaml && pnpm install
    pnpm audit
    ```
-3. If no vulnerabilities are reported, the override is no longer needed — commit the removal.
-4. If vulnerabilities reappear, restore the override.
-5. Remove the entry from the **Current Overrides** list above.
+4. If no vulnerabilities are reported, commit the removal.
+5. If vulnerabilities reappear, restore the override.
+6. Remove the entry from the **Current Overrides** list above.
 
 ---
 
@@ -157,7 +170,7 @@ updated automatically by `pnpm deps:update-all` (the update script only touches
 
 ### Current Version
 
-**`pnpm@10.34.5`** — Pinned to the **10.x major**. pnpm 11 introduced breaking changes
+**`pnpm@10.34.10`** — Pinned to the **10.x major**. pnpm 11 introduced breaking changes
 and is not yet validated for this project. Stay on the latest 10.x release until pnpm 11
 compatibility has been confirmed.
 
